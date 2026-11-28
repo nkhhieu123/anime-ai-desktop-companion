@@ -11,6 +11,9 @@ import { OllamaProvider } from '../src/main/ai/ollama-provider';
  */
 const model = process.env['OLLAMA_LIVE_MODEL'];
 const endpoint = process.env['OLLAMA_LIVE_ENDPOINT'] ?? 'http://127.0.0.1:11434';
+if (!model && process.env['npm_lifecycle_event'] === 'test:live') {
+  throw new Error('Set OLLAMA_LIVE_MODEL to the installed model name before running npm run test:live.');
+}
 
 describe.skipIf(!model)('real Ollama', () => {
   const provider = new OllamaProvider(endpoint);
@@ -24,7 +27,7 @@ describe.skipIf(!model)('real Ollama', () => {
     expect(models.map((m) => m.name)).toContain(model);
   });
 
-  it('streams a non-empty answer in Vietnamese', { timeout: 300_000 }, async () => {
+  it('streams a non-empty answer to a Vietnamese prompt', { timeout: 300_000 }, async () => {
     const parts: string[] = [];
     const stream = provider.streamChat({
       model: model!,

@@ -2,7 +2,7 @@
 
 Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu tiên chạy cục bộ (local-first): không bắt buộc dịch vụ cloud hay API key trả phí.
 
-> **Trạng thái: đang ở Chặng 2/8 — AI Core chạy cục bộ.** Chat đã nối với Ollama và đã kiểm thử với **máy chủ giả lập**. **Chưa được kiểm thử với Ollama thật và model thật** (xem [Kiểm thử](#kiểm-thử)). Xem [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) để biết tiến độ chi tiết.
+> **Đã hoàn thành chặng 2/8.** Ngày 28/11/2026, cả 5 bài kiểm thử live đạt trên Windows với Ollama 0.40.19 và model `qwen2.5:0.5b`. Xem [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
 
 ## Tính năng hiện có
 
@@ -13,8 +13,8 @@ Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu
 | Nút mở chat / ẩn avatar; nhấp đúp để mở chat | implemented |
 | Hiện lại avatar: icon khay hệ thống hoặc `Ctrl+Alt+A` | implemented |
 | Cửa sổ chat riêng (gửi tin, Enter/Shift+Enter, bộ đếm ký tự, hỗ trợ IME tiếng Việt) | implemented, tested (smoke test) |
-| Trả lời bằng model cục bộ qua Ollama: streaming, nút dừng, giới hạn đầu vào và lịch sử | implemented, tested với máy chủ giả lập; **chưa kiểm thử với Ollama thật** |
-| Màn hình chọn model, kiểm tra kết nối, thông báo model chưa tải và lỗi Ollama | implemented, tested với máy chủ giả lập; **chưa kiểm thử với Ollama thật** |
+| Trả lời bằng model cục bộ qua Ollama: streaming, nút dừng, giới hạn đầu vào và lịch sử | Đã kiểm thử với model thật và máy chủ giả lập |
+| Màn hình chọn model, kiểm tra kết nối, thông báo model chưa tải và lỗi Ollama | Smoke test giao diện Electron với máy chủ giả lập, test adapter với Ollama thật |
 | Lưu hội thoại trên máy theo lựa chọn (mặc định tắt) | implemented, tested |
 | Chọn ngôn ngữ trả lời của AI (theo người dùng / tiếng Việt / tiếng Anh) | implemented; chất lượng trả lời phụ thuộc model, chưa kiểm chứng |
 | Giao diện tiếng Việt / tiếng Anh theo ngôn ngữ hệ điều hành, fallback sang tiếng Anh | implemented, tested (unit test) |
@@ -93,7 +93,7 @@ Mặc định hội thoại chỉ nằm trong bộ nhớ và mất khi thoát ap
 | Smoke test, chạy Electron thật qua giao diện thật | Không, dùng máy chủ giả lập và thư mục dữ liệu tạm | `npm run test:smoke` |
 | `tests/ollama.live.test.ts` | **Có**, Ollama đang chạy và model đã tải | `OLLAMA_LIVE_MODEL=llama3.2:latest npm run test:live` |
 
-Nếu không đặt `OLLAMA_LIVE_MODEL`, các test live bị bỏ qua (hiện là "skipped") và **không có nghĩa là đã đạt**. Trong PowerShell: `$env:OLLAMA_LIVE_MODEL="llama3.2:latest"; npm run test:live`.
+`npm test` bỏ qua bộ live khi chưa đặt `OLLAMA_LIVE_MODEL`. Lệnh riêng `npm run test:live` báo lỗi nếu thiếu tên model. Trong PowerShell, đặt `$env:OLLAMA_LIVE_MODEL="qwen2.5:0.5b"` rồi chạy `npm run test:live`.
 
 ## Cấu trúc thư mục
 
@@ -151,7 +151,7 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/SECURITY.md](d
 
 ## Giới hạn hiện tại
 
-- **Chưa kiểm thử với Ollama thật.** Máy phát triển chưa cài Ollama, nên mọi bằng chứng tự động hiện dùng máy chủ giả lập mô phỏng API của Ollama.
+- Chất lượng câu trả lời tiếng Việt phụ thuộc model. Bộ test live kiểm tra đường truyền, nội dung có trả về và thao tác dừng.
 - Chưa có giọng nói, computer use, bộ nhớ dài hạn — xem bảng ở trên.
 - AI chỉ trò chuyện, không có công cụ nào: không mở được ứng dụng hay làm gì trên máy.
 - Chỉ có một hội thoại; chưa có danh sách nhiều hội thoại. Chưa hiển thị Markdown (câu trả lời hiện nguyên văn).

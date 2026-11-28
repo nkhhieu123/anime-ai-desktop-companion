@@ -256,6 +256,15 @@ describe('streamChat: timeout', () => {
 });
 
 describe('streamChat: cancellation', () => {
+  it('stops after the first token even if the rest is already buffered', async () => {
+    mock.chat = (res) => { res.end(chunkLine('first') + chunkLine('second') + chunkLine('', true)); };
+    const controller = new AbortController();
+    const stream = provider.streamChat(request({ signal: controller.signal }));
+    await expect(stream.next()).resolves.toEqual({ value: 'first', done: false });
+    controller.abort();
+    await expect(stream.next()).rejects.toMatchObject({ code: 'cancelled' });
+  });
+
   it('rejects at once if already cancelled', async () => {
     const controller = new AbortController();
     controller.abort();

@@ -43,19 +43,19 @@ Mỗi chặng có: mục tiêu, phạm vi file, tiêu chí chấp nhận, rủi 
 
 ## Chặng 2 — AI Core chạy cục bộ
 
-**Trạng thái: CHƯA HOÀN THÀNH.** Code và kiểm thử với máy chủ giả lập đã xong; còn thiếu bằng chứng với Ollama thật.
+**Đã kiểm thử trên Windows ngày 28/11/2026.** Cả 5 bài `test:live` đạt với Ollama 0.40.19 và `qwen2.5:0.5b` chạy trên loopback.
 
 - [x] Interface `LLMProvider` (version, list models, stream chat, cancel qua AbortSignal).
-- [~] Adapter Ollama: chỉ endpoint loopback, cấu hình model, timeout, streaming, cancellation. Đã kiểm thử với máy chủ giả lập; **chưa chạy với Ollama thật**.
+- [x] Adapter Ollama chỉ kết nối loopback. Đã kiểm tra phiên bản, danh sách model, streaming, huỷ giữa chừng và lỗi model chưa tải với máy chủ thật. Timeout có test giả lập.
 - [x] Giới hạn độ dài đầu vào và lịch sử hội thoại (số tin và số ký tự).
 - [x] Quản lý hội thoại; chỉ lưu cục bộ khi người dùng bật, tắt thì xoá dữ liệu đã lưu. Lưu bằng file JSON; SQLite ở chặng 3.
 - [x] System prompt tách khỏi nội dung người dùng, theo ngôn ngữ; output của model chỉ là văn bản hiển thị.
-- [~] Màn hình chọn model, kiểm tra kết nối, thông báo model chưa tải và lỗi Ollama. Smoke test đi qua giao diện thật với máy chủ giả lập; chưa thử với Ollama thật và chưa có người dùng thao tác trên màn hình.
+- [x] Màn hình chọn model, kiểm tra kết nối, thông báo model chưa tải và lỗi Ollama có smoke test trên Electron với máy chủ giả lập. Bộ test live kiểm tra adapter độc lập.
 - [x] Unit/integration test với mock: provider, lỗi kết nối, timeout, câu trả lời rỗng, streaming, cancel.
 - [x] Test cần Ollama thật được tách riêng và ghi rõ: `tests/ollama.live.test.ts`, `npm run test:live`.
-- [ ] **Chạy `npm run test:live` với Ollama thật và một model thật.** Blocker: máy phát triển chưa cài Ollama. 5 test này đang bị bỏ qua, chưa từng chạy.
+- [x] `npm run test:live` với model thật đạt 5/5. Bộ test xác nhận phản hồi có nội dung cho đầu vào tiếng Việt. Chất lượng bản dịch và độ tự nhiên cần đánh giá riêng.
 
-**Rủi ro:** máy chủ giả lập được viết theo tài liệu API của Ollama. Nếu Ollama thật khác tài liệu (ví dụ thông báo lỗi 404, dữ liệu model có `thinking`), chỉ test live mới phát hiện được.
+**Phạm vi:** kết quả live áp dụng cho phiên bản và model nêu trên. Các model khác có thể phản hồi chậm hoặc đưa nội dung vào trường `thinking`.
 
 ## Chặng 3 — Settings, database, logging, language manager
 

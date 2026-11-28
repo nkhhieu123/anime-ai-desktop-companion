@@ -118,6 +118,8 @@ export class OllamaProvider implements LLMProvider {
               }
               if (chunk.text.trim()) hasText = true;
               yield chunk.text;
+              // More complete chunks can already be buffered when the user presses Stop.
+              controller.signal.throwIfAborted();
               armTimer();
             }
             if (chunk.done) finished = true;
