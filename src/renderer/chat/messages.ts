@@ -1,7 +1,6 @@
 import type { ConnectionReport, AiSettings } from '@shared/ai';
 import type { NoticeCode, UiMessage } from '@shared/chat-state';
-import type { MessageKey } from '@shared/i18n';
-import { t } from '../i18n';
+import type { MessageKey, Translator } from '@shared/i18n';
 
 const NOTICE_KEYS: Record<Exclude<NoticeCode, 'model-not-found' | 'provider-error'>, MessageKey> = {
   'invalid-input': 'chat.error.invalid',
@@ -17,7 +16,7 @@ const NOTICE_KEYS: Record<Exclude<NoticeCode, 'model-not-found' | 'provider-erro
   'bad-response': 'chat.error.badResponse',
 };
 
-export function noticeText(message: Extract<UiMessage, { kind: 'notice' }>): string {
+export function noticeText(message: Extract<UiMessage, { kind: 'notice' }>, t: Translator): string {
   if (message.code === 'model-not-found') {
     return t('chat.error.modelNotFound', { model: message.model ?? '' });
   }

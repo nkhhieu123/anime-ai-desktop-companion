@@ -1,3 +1,4 @@
+import type { DesktopSettings, DesktopSettingsUpdate } from './desktop';
 import {
   AI_LIMITS,
   type AiSettings,
@@ -25,12 +26,15 @@ export const IPC = {
   aiUpdateSettings: 'ai:update-settings',
   aiCheckConnection: 'ai:check-connection',
   appGetInfo: 'app:get-info',
+  desktopGet: 'desktop:get-settings',
+  desktopUpdate: 'desktop:update-settings',
 } as const;
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];
 
 /** Main to renderer only; renderers can listen but never send on it. */
 export const CHAT_EVENT_CHANNEL = 'chat:event';
+export const DESKTOP_CHANGED_CHANNEL = 'desktop:changed';
 
 /** Which window is allowed to use a channel. */
 export type WindowRole = 'avatar' | 'chat';
@@ -50,6 +54,8 @@ export const CHANNEL_ROLES: Record<IpcChannel, readonly WindowRole[]> = {
   [IPC.aiUpdateSettings]: ['chat'],
   [IPC.aiCheckConnection]: ['chat'],
   [IPC.appGetInfo]: ['avatar', 'chat'],
+  [IPC.desktopGet]: ['avatar', 'chat'],
+  [IPC.desktopUpdate]: ['chat'],
 };
 
 export interface ScreenPoint {
@@ -81,6 +87,11 @@ export interface AppInfo {
 
 /** The API exposed on `window.companion` by the preload script. */
 export interface CompanionApi {
+  desktop: {
+    getSettings(): Promise<DesktopSettings | null>;
+    updateSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettingsUpdate>;
+    onChanged(listener: (settings: DesktopSettings) => void): () => void;
+  };
   avatar: {
     dragStart(point: ScreenPoint): void;
     dragMove(point: ScreenPoint): void;

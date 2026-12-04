@@ -59,12 +59,14 @@ Mỗi chặng có: mục tiêu, phạm vi file, tiêu chí chấp nhận, rủi 
 
 ## Chặng 3 — Settings, database, logging, language manager
 
-- [ ] Module `database`: SQLite, `schema_version`, migration có test; chuyển settings và hội thoại từ file JSON sang.
-- [ ] Module `logging`: log xoay vòng, che dữ liệu nhạy cảm (redaction), mức log cấu hình được.
-- [ ] Chọn ngôn ngữ giao diện trong app; fallback khi thiếu key/file; định dạng ngày/số theo locale.
-- [ ] Language manager: phát hiện ngôn ngữ đầu vào (vi/en/trộn).
-- [ ] Tuỳ chọn tắt tăng tốc phần cứng; lưu/khôi phục vị trí avatar và kích thước.
-- [ ] Test: migration, validate settings, fallback i18n, Unicode tiếng Việt có dấu.
+- [x] Module `database`: SQLite, `PRAGMA user_version`, migration có test; chuyển settings và hội thoại từ file JSON sang.
+- [x] Module `logging`: log xoay vòng, che dữ liệu nhạy cảm (redaction), mức log cấu hình được.
+- [x] Chọn ngôn ngữ giao diện trong app; fallback khi thiếu key/file; định dạng ngày/số theo locale.
+- [x] Language manager: phát hiện ngôn ngữ đầu vào (vi/en/trộn).
+- [x] Tuỳ chọn tắt tăng tốc phần cứng; lưu/khôi phục vị trí avatar và kích thước.
+- [x] Test: migration, validate settings, fallback i18n, Unicode tiếng Việt có dấu.
+
+Kiểm thử Electron trên Windows đạt 53/53, gồm đổi ngôn ngữ ở cả hai cửa sổ, đổi kích thước avatar và kiểm tra dữ liệu sau khi tắt lưu.
 
 ## Chặng 4 — Voice output (TTS)
 

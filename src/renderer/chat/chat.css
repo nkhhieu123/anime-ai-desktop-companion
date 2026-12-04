@@ -261,6 +261,21 @@ body.chat-body {
   gap: 6px;
 }
 
+.desktop-settings {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 12px 0 0;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.desktop-settings legend {
+  padding: 0 8px 0 0;
+  font-weight: 600;
+}
+
 .settings-field label {
   font-weight: 600;
   font-size: 13px;

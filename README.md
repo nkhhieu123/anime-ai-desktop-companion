@@ -2,7 +2,7 @@
 
 Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu tiên chạy cục bộ (local-first): không bắt buộc dịch vụ cloud hay API key trả phí.
 
-> **Đã hoàn thành chặng 2/8.** Ngày 28/11/2026, cả 5 bài kiểm thử live đạt trên Windows với Ollama 0.40.19 và model `qwen2.5:0.5b`. Xem [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
+> **Đã hoàn thành chặng 3/8.** Ngày 28/11/2026, cả 5 bài kiểm thử live đạt trên Windows với Ollama 0.40.19 và model `qwen2.5:0.5b`. Xem [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
 
 ## Tính năng hiện có
 
@@ -19,7 +19,7 @@ Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu
 | Chọn ngôn ngữ trả lời của AI (theo người dùng / tiếng Việt / tiếng Anh) | implemented; chất lượng trả lời phụ thuộc model, chưa kiểm chứng |
 | Giao diện tiếng Việt / tiếng Anh theo ngôn ngữ hệ điều hành, fallback sang tiếng Anh | implemented, tested (unit test) |
 | Renderer sandbox, contextIsolation, CSP, kiểm tra sender IPC | implemented, tested |
-| Chọn ngôn ngữ giao diện trong app, SQLite, log ra file | planned — chặng 3 |
+| Chọn ngôn ngữ giao diện trong app, SQLite, log ra file | Đã kiểm thử |
 | Giọng nói (STT/TTS) | planned — chặng 4, 5 |
 | Mở ứng dụng/website, computer use | planned — chặng 6 |
 | Bộ nhớ dài hạn, khởi động cùng Windows, đổi nhân vật | planned — chặng 7 |
@@ -28,7 +28,7 @@ Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu
 ## Yêu cầu
 
 - Windows 10/11 x64 (code chạy được trên macOS/Linux để phát triển, nhưng chỉ Windows là mục tiêu chính thức).
-- Node.js **22 trở lên** (đã kiểm tra với Node 24.18) và npm.
+- Node.js **22.16 trở lên** (đã kiểm tra với Node 24.18) và npm.
 - Khoảng 500 MB dung lượng cho `node_modules` (gồm Electron).
 - Để chat: [Ollama](https://ollama.com) và ít nhất một model. Không cần tài khoản cloud hay API key.
 - Yêu cầu RAM, GPU và dung lượng phụ thuộc model bạn chọn; xem trang của model trên ollama.com. Dự án chưa đo kiểm phần cứng tối thiểu.
@@ -65,8 +65,10 @@ Trong thư mục dữ liệu của app (Windows: `%APPDATA%\anime-ai-desktop-com
 
 | File | Nội dung | Khi nào có |
 | --- | --- | --- |
-| `ai-settings.json` | Địa chỉ Ollama, model, các giới hạn | Khi bạn đổi cài đặt |
-| `conversation.json` | Hội thoại, **không mã hoá** | Chỉ khi bật "Lưu hội thoại trên máy này". Tắt tuỳ chọn sẽ xoá file này |
+| `companion.sqlite` | Cài đặt, vị trí avatar và hội thoại được bật lưu | Tự chuyển dữ liệu JSON hợp lệ khi nâng cấp. Tắt lưu sẽ xoá các tin nhắn đã lưu |
+| `logs/companion.log` | Sự kiện chẩn đoán | Tối đa 1 MiB mỗi file, giữ hai bản cũ |
+
+Trong **Cài đặt**, bạn có thể đổi ngôn ngữ, mức log và tỷ lệ avatar. Tuỳ chọn tăng tốc phần cứng áp dụng sau khi khởi động lại.
 
 Mặc định hội thoại chỉ nằm trong bộ nhớ và mất khi thoát app. Nội dung tin nhắn không được ghi vào log.
 
@@ -112,7 +114,7 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/SECURITY.md](d
 ## Thêm ngôn ngữ giao diện
 
 1. Sao chép `src/shared/locales/en-US.json` thành `src/shared/locales/<mã>.json` (ví dụ `ja-JP.json`) và dịch các giá trị.
-2. Đăng ký file trong `catalogs` ở `src/shared/i18n.ts`.
+2. Thêm mã ngôn ngữ vào `src/shared/desktop.ts` và danh sách chọn ở `DesktopFields.tsx`.
 3. Chạy `npm test` — test sẽ báo nếu thiếu key so với `en-US`. Key thiếu sẽ tự rơi về tiếng Anh khi chạy.
 
 ## Khắc phục lỗi thường gặp
@@ -120,7 +122,7 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/SECURITY.md](d
 | Hiện tượng | Cách xử lý |
 | --- | --- |
 | `npm install` xong nhưng `npm run dev` báo *Electron failed to install correctly* | Script cài đặt của Electron bị chặn: `npm install-scripts approve electron` rồi `npm rebuild electron`. |
-| Nền avatar màu đen thay vì trong suốt | Một số driver GPU không hỗ trợ cửa sổ trong suốt. Cập nhật driver; tuỳ chọn tắt tăng tốc phần cứng sẽ có ở chặng 3. |
+| Nền avatar màu đen thay vì trong suốt | Một số driver GPU không hỗ trợ cửa sổ trong suốt. Cập nhật driver; tắt tăng tốc phần cứng trong Cài đặt rồi khởi động lại. |
 | Chat báo "Không kết nối được Ollama" | Kiểm tra Ollama đang chạy: mở `http://127.0.0.1:11434` trong trình duyệt, hoặc chạy `ollama list`. Kiểm tra địa chỉ trong ⚙. |
 | "Model chưa được tải" | Chạy lệnh `ollama pull <tên model>` mà app hiển thị, rồi bấm **Kiểm tra kết nối**. |
 | Danh sách model trống | Chưa tải model nào: `ollama pull llama3.2`. |
@@ -128,7 +130,7 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/SECURITY.md](d
 | `npm run test:smoke` báo "another instance is running" | Đóng app đang chạy rồi chạy lại. |
 | `Ctrl+Alt+A` không hoạt động | Phím tắt đã bị ứng dụng khác chiếm (xem log "global shortcut unavailable"). Dùng icon khay hệ thống. |
 | Không thấy icon khay | Windows có thể ẩn icon vào menu `^` trên taskbar; kéo nó ra ngoài. |
-| Avatar mất sau khi rút màn hình phụ | Nhấn `Ctrl+Alt+A` hai lần; lưu/khôi phục vị trí sẽ có ở chặng 3. |
+| Avatar mất sau khi rút màn hình phụ | Nhấn `Ctrl+Alt+A` hai lần; ứng dụng khôi phục avatar trong vùng làm việc hiện có. |
 
 ## Kiểm thử thủ công
 
@@ -142,7 +144,7 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/SECURITY.md](d
 - [ ] Gửi tin tiếng Việt: chữ hiện dần, dấu đúng. Hỏi tiếp một câu liên quan: model nhớ ngữ cảnh.
 - [ ] Bấm **Dừng** khi đang trả lời: dừng ngay, giữ phần đã có. Trong `ollama ps` hoặc CPU/GPU, model ngừng sinh chữ.
 - [ ] Tắt Ollama giữa chừng: hiện lỗi, gửi lại được sau khi bật lại.
-- [ ] Bật "Lưu hội thoại", chat, thoát và mở lại: hội thoại còn. Tắt tuỳ chọn: `conversation.json` biến mất.
+- [ ] Bật "Lưu hội thoại", chat, thoát và mở lại: hội thoại còn. Tắt tuỳ chọn: các hàng hội thoại trong SQLite được xoá.
 - [ ] Đóng cửa sổ chat khi đang trả lời: model dừng; mở lại vẫn dùng được.
 - [ ] Bấm ẩn: avatar biến mất; `Ctrl+Alt+A` hoặc icon khay hiện lại.
 - [ ] Đóng chat rồi mở lại: hoạt động bình thường. Đóng chat không làm thoát ứng dụng.
@@ -157,7 +159,6 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/SECURITY.md](d
 - Chỉ có một hội thoại; chưa có danh sách nhiều hội thoại. Chưa hiển thị Markdown (câu trả lời hiện nguyên văn).
 - Chưa tải được model từ trong app; dùng `ollama pull`.
 - Vùng trong suốt của cửa sổ avatar (240×320) vẫn nhận chuột; chưa có click-through theo từng pixel.
-- Vị trí avatar chưa được lưu giữa các lần chạy; ngôn ngữ UI chưa chọn được trong app (theo hệ điều hành).
 - Installer Windows chưa được build hay kiểm tra.
 
 ## Giấy phép

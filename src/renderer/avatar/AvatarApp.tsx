@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import { t } from '../i18n';
+import { useDesktopPreferences } from '../i18n';
 import { Character } from './Character';
 
 /**
@@ -7,6 +7,7 @@ import { Character } from './Character';
  * only reports screen coordinates, main computes and clamps the position.
  */
 export function AvatarApp() {
+  const { t } = useDesktopPreferences();
   const [dragging, setDragging] = useState(false);
   const pending = useRef<{ x: number; y: number } | null>(null);
   const frame = useRef<number | null>(null);
@@ -74,7 +75,7 @@ export function AvatarApp() {
         onPointerCancel={endDrag}
         onDoubleClick={() => window.companion.avatar.openChat()}
       >
-        <Character />
+        <Character label={t('chat.companion')} />
       </div>
     </div>
   );

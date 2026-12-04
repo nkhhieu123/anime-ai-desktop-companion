@@ -1,6 +1,6 @@
 # Kiến trúc
 
-Tài liệu này mô tả kiến trúc **hiện tại** (tới chặng 2) và các điểm mở rộng đã định cho những chặng sau. Phần đánh dấu *(planned)* là thiết kế, chưa có code.
+Tài liệu này mô tả kiến trúc **hiện tại** (tới chặng 3) và các điểm mở rộng đã định cho những chặng sau. Phần đánh dấu *(planned)* là thiết kế, chưa có code.
 
 ## Tổng quan tiến trình
 
@@ -33,10 +33,10 @@ Tài liệu này mô tả kiến trúc **hiện tại** (tới chặng 2) và c�
 | companion-avatar | `src/renderer/avatar/` | Nhân vật SVG gốc, hoạt ảnh CSS |
 | chat-ui | `src/renderer/chat/` | |
 | permissions (nền tảng) | `src/main/security/` | Chặng 6 mở rộng cho tool permissions |
-| language-manager | `src/shared/i18n.ts`, `src/shared/locales/`, `src/main/ai/system-prompt.ts` | Chặng 3 thêm phát hiện ngôn ngữ đầu vào |
-| logging | `src/main/log.ts` | Chặng 3: ghi file, xoay vòng, redaction |
+| language-manager | `src/shared/i18n.ts`, `src/shared/locales/`, `src/main/ai/system-prompt.ts` | Phát hiện ngôn ngữ đầu vào |
+| logging | `src/main/log.ts` | Ghi file, xoay vòng, redaction |
 | ai-core, llm-providers | `src/main/ai/` | `AiService`, interface `LLMProvider`, adapter `OllamaProvider` |
-| settings (AI) | `src/shared/ai.ts`, `src/main/ai/stores.ts` | File JSON; chặng 3 chuyển sang SQLite |
+| settings (AI) | `src/shared/ai.ts`, `src/main/ai/stores.ts` | SQLite với migration từ JSON |
 | voice-input / voice-output | *(planned, chặng 4–5)* `src/main/voice/` | Interface `SttEngine`, `TtsEngine` |
 | memory-manager, database | *(planned, chặng 3, 7)* | SQLite + migration |
 | computer-use, app-launcher | *(planned, chặng 6)* `src/main/tools/` | Registry + JSON schema + allowlist |
@@ -77,7 +77,7 @@ IpcRouter → AiService ─────────────┘
 - **Lỗi** là `LLMError` có mã (`connection`, `timeout`, `model-not-found`, `empty-response`, `response-too-long`, `bad-response`, `provider-error`, `cancelled`). Main chỉ gửi mã; renderer đổi sang câu chữ theo ngôn ngữ.
 - **Timeout** tính theo thời gian không có dữ liệu mới, gồm cả chờ chữ đầu tiên. Câu trả lời dài nhưng đều đặn không bị cắt.
 - **Hội thoại** (`conversation.ts`): mỗi yêu cầu gửi tối đa `maxHistoryMessages` tin và 48.000 ký tự, luôn bắt đầu bằng tin của người dùng. Lượt bị lỗi không vào lịch sử; lượt bị dừng được giữ, có đánh dấu. Mỗi lúc chỉ chạy một yêu cầu.
-- **Lưu trữ** (`stores.ts`) nằm sau interface `SettingsStore`, `ConversationStore`, nên chuyển sang SQLite ở chặng 3 không phải sửa `AiService`.
+- **Lưu trữ** (`stores.ts`) nằm sau interface `SettingsStore`, `ConversationStore`, với triển khai SQLite trong `main/database`.
 - **Trạng thái chat** ở renderer là reducer thuần (`shared/chat-state.ts`), có unit test riêng và chịu được việc event đến trước phản hồi của `send`.
 
 ## Kéo thả avatar

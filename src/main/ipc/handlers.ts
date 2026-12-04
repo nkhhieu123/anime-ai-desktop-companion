@@ -5,12 +5,22 @@ import { isEmptyPayload, parseChatRequest, parseRequestId, parseScreenPoint } fr
 import type { AiService } from '../ai/ai-service';
 import type { WindowManager } from '../windows/window-manager';
 import type { IpcRouter } from './router';
+import type { DesktopSettings, DesktopSettingsUpdate } from '@shared/desktop';
 
 export function registerIpcHandlers(
   router: IpcRouter,
   windows: WindowManager,
   ai: AiService,
+  desktop: {
+    get(): DesktopSettings;
+    update(patch: unknown): DesktopSettingsUpdate;
+  },
 ): void {
+  router.handle<DesktopSettings | null>(IPC.desktopGet,
+    (_role, args) => isEmptyPayload(args) ? desktop.get() : null, null);
+  router.handle<DesktopSettingsUpdate>(IPC.desktopUpdate,
+    (_role, args) => desktop.update(args.length === 1 ? args[0] : null), { ok: false, field: '*' });
+
   router.on(IPC.avatarDragStart, (_role, args) => {
     const point = parseScreenPoint(args[0]);
     if (point && args.length === 1) windows.dragStart(point);

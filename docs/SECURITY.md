@@ -28,7 +28,7 @@
 | Output của model chỉ là văn bản | Chỉ đi tới event và lịch sử, hiển thị bằng text node của React (không `dangerouslySetInnerHTML`). Không có đường code nào hành động theo nội dung của model | `ai/ai-service.ts`, `chat/ChatApp.tsx` | unit test + smoke test (HTML và lệnh giả hiện nguyên văn, không tạo phần tử, không chạy script) |
 | File lưu là dữ liệu không tin cậy | Settings và hội thoại được validate khi đọc; file bị sửa không thể cài thêm tin vai trò `system`, giá trị sai rơi về mặc định | `ai/stores.ts` | unit test |
 | Giới hạn tài nguyên | Giới hạn tin nhắn đầu vào, lịch sử, 200.000 ký tự mỗi câu trả lời, độ dài dòng stream, timeout | `shared/ai.ts`, `ai/*` | unit test |
-| Riêng tư mặc định | Hội thoại chỉ ở trong bộ nhớ trừ khi người dùng bật lưu; tắt lưu là xoá file | `ai/ai-service.ts` | unit test + smoke test |
+| Riêng tư mặc định | Hội thoại chỉ ở trong bộ nhớ trừ khi người dùng bật lưu; tắt lưu sẽ xoá các hàng tin nhắn trong SQLite | `ai/ai-service.ts` | unit test + smoke test |
 | Single instance | `requestSingleInstanceLock` | `main/index.ts` | smoke test (lần chạy thứ hai tự thoát) |
 
 ## Ngoài phạm vi / rủi ro đã biết
@@ -41,7 +41,7 @@
 - CSP ở chế độ dev cho phép `'unsafe-inline'` và websocket tới localhost (do Vite HMR yêu cầu). Không dùng dev build để chạy hằng ngày.
 - Chưa có ký số mã (code signing) cho bản phát hành — chặng 8.
 - Electron fuses (tắt `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, bật ASAR integrity) — sẽ cấu hình khi đóng gói ở chặng 8.
-- Log hiện ghi ra console; chặng 3 thêm file log có redaction.
+- Log ghi các trường chẩn đoán cho phép ra console và file xoay vòng.
 
 ## Kế hoạch cho các chặng sau
 

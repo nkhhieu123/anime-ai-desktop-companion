@@ -1,20 +1,22 @@
-import { app, globalShortcut, type BrowserWindow, type Tray } from 'electron';
-import { mkdtempSync } from 'node:fs';
+import { app, globalShortcut, type BrowserWindow } from 'electron';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CHAT_EVENT_CHANNEL } from '@shared/ipc';
+import { CHAT_EVENT_CHANNEL, DESKTOP_CHANGED_CHANNEL } from '@shared/ipc';
+import { applyDesktopPatch, readDesktopSettings } from '@shared/desktop';
 import type { WindowRole } from '@shared/ipc';
 import { hardenApp } from './security/harden';
 import { isTrustedRendererUrl } from './security/trusted-origin';
 import { AiService } from './ai/ai-service';
 import { OllamaProvider } from './ai/ollama-provider';
-import { createConversationStore, createSettingsStore } from './ai/stores';
+import { openDatabase } from './database';
 import { WindowManager } from './windows/window-manager';
+import { parseAvatarBounds } from './windows/drag';
 import { IpcRouter } from './ipc/router';
 import { registerIpcHandlers } from './ipc/handlers';
 import { createTray } from './tray';
 import { runSmokeTest } from './smoke-test';
-import { log } from './log';
+import { configureLogging, log, setLogLevel } from './log';
 
 const TOGGLE_SHORTCUT = 'CommandOrControl+Alt+A';
 
@@ -47,6 +49,23 @@ if (!app.requestSingleInstanceLock()) {
     app.quit();
   }
 } else {
+  try {
+    start();
+  } catch (error) {
+    log.error('startup failed', { error: String(error) });
+    app.exit(1);
+  }
+}
+
+function start(): void {
+  const dataDir = isSmokeTest
+    ? mkdtempSync(join(tmpdir(), 'companion-smoke-'))
+    : app.getPath('userData');
+  const database = openDatabase(dataDir);
+  let settings = readDesktopSettings(database.readPreference('desktop'));
+  if (!settings.hardwareAcceleration) app.disableHardwareAcceleration();
+  configureLogging(join(dataDir, 'logs'), settings.logLevel);
+  const getLocale = () => settings.uiLanguage === 'system' ? app.getLocale() : settings.uiLanguage;
   hardenApp(isTrustedUrl);
 
   const windows = new WindowManager({
@@ -54,10 +73,13 @@ if (!app.requestSingleInstanceLock()) {
     allowDevTools: !app.isPackaged,
     loadPage,
     onChatClosed: () => ai?.cancelAll(),
+    loadAvatarBounds: () => parseAvatarBounds(database.readPreference('avatarBounds')),
+    saveAvatarBounds: (bounds) => database.writePreference('avatarBounds', bounds),
+    getAvatarScale: () => settings.avatarScale,
   });
   const router = new IpcRouter({ roleOf: (wc) => windows.roleOf(wc), isTrustedUrl });
 
-  let tray: Tray | null = null;
+  let tray: ReturnType<typeof createTray> | null = null;
   let ai: AiService | null = null;
 
   app.on('second-instance', () => windows.showAvatar());
@@ -71,30 +93,43 @@ if (!app.requestSingleInstanceLock()) {
     globalShortcut.unregisterAll();
     ai?.cancelAll();
     router.dispose();
-    tray?.destroy();
+    tray?.tray.destroy();
+    database.close();
   });
 
   app
     .whenReady()
     .then(async () => {
-      // The smoke test must never read or change the user's real data.
-      const dataDir = isSmokeTest
-        ? mkdtempSync(join(tmpdir(), 'companion-smoke-'))
-        : app.getPath('userData');
       ai = new AiService({
-        settingsStore: createSettingsStore(dataDir),
-        conversationStore: createConversationStore(dataDir),
+        settingsStore: database.settingsStore,
+        conversationStore: database.conversationStore,
         createProvider: (endpoint) => new OllamaProvider(endpoint),
-        uiLocale: app.getLocale(),
+        uiLocale: getLocale,
         emit: (event) => {
           const chat = windows.chatWindow;
           if (chat && !chat.isDestroyed()) chat.webContents.send(CHAT_EVENT_CHANNEL, event);
         },
       });
       await ai.init();
-      registerIpcHandlers(router, windows, ai);
+      registerIpcHandlers(router, windows, ai, {
+        get: () => settings,
+        update(patch) {
+          const result = applyDesktopPatch(settings, patch);
+          if (!result.ok) return result;
+          const previous = settings;
+          database.writePreference('desktop', result.settings);
+          settings = result.settings;
+          setLogLevel(settings.logLevel);
+          if (settings.avatarScale !== previous.avatarScale) windows.setAvatarScale(settings.avatarScale);
+          if (settings.uiLanguage !== previous.uiLanguage) tray?.rebuild();
+          for (const win of [windows.avatarWindow, windows.chatWindow]) {
+            if (win && !win.isDestroyed()) win.webContents.send(DESKTOP_CHANGED_CHANNEL, settings);
+          }
+          return result;
+        },
+      });
 
-      tray = createTray(windows);
+      tray = createTray(windows, getLocale);
       const shortcutRegistered = globalShortcut.register(TOGGLE_SHORTCUT, () =>
         windows.toggleAvatar(),
       );
@@ -102,7 +137,10 @@ if (!app.requestSingleInstanceLock()) {
         log.warn('global shortcut unavailable', { accelerator: TOGGLE_SHORTCUT });
       }
       if (isSmokeTest) {
-        await runSmokeTest(windows, { tray, shortcutRegistered, dataDir });
+        const code = await runSmokeTest(windows, { tray: tray.tray, shortcutRegistered, dataDir });
+        database.close();
+        rmSync(dataDir, { recursive: true, force: true });
+        app.exit(code);
         return;
       }
       await windows.createAvatar();

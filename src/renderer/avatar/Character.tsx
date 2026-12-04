@@ -4,9 +4,9 @@
  * periodic blinking and a slight hair sway. Stage 7 adds swappable character
  * packs; this component stays as the built-in fallback.
  */
-export function Character() {
+export function Character({ label }: { label: string }) {
   return (
-    <svg className="character" viewBox="0 0 200 280" role="img" aria-label="Companion">
+    <svg className="character" viewBox="0 0 200 280" role="img" aria-label={label}>
       <defs>
         <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#f6a6c9" />

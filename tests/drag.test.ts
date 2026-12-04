@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampToArea, computeDragPosition, defaultAvatarPosition, pickWorkArea, type Rect } from '../src/main/windows/drag';
+import { clampToArea, computeDragPosition, defaultAvatarPosition, parseAvatarBounds, pickWorkArea, restoreAvatarBounds, type Rect } from '../src/main/windows/drag';
 
 const size = { width: 240, height: 320 };
 const primary: Rect = { x: 0, y: 0, width: 1920, height: 1040 }; // taskbar excluded
@@ -51,5 +51,40 @@ describe('clampToArea / defaultAvatarPosition', () => {
 
   it('places the avatar at the bottom-right with a margin', () => {
     expect(defaultAvatarPosition(size, primary)).toEqual({ x: 1920 - 240 - 24, y: 1040 - 320 - 24 });
+  });
+});
+
+describe('restoring avatar bounds', () => {
+  it('validates stored rectangles before passing them to Electron', () => {
+    const valid = { x: -1200, y: 40, ...size };
+    expect(parseAvatarBounds(valid)).toEqual(valid);
+    for (const value of [null, [], { ...valid, x: Infinity }, { ...valid, y: '10' },
+      { ...valid, width: 0 }, { ...valid, height: 9999 }]) {
+      expect(parseAvatarBounds(value)).toBeNull();
+    }
+  });
+
+  it('keeps a saved position on the secondary display and uses the selected size', () => {
+    const saved = { x: 2200, y: 500, ...size };
+    expect(restoreAvatarBounds(saved, 100, [primary, secondary], primary)).toEqual(saved);
+    expect(restoreAvatarBounds(saved, 125, [primary, secondary], primary)).toEqual({
+      x: 2200, y: 500, width: 300, height: 400,
+    });
+  });
+
+  it('brings the avatar back into view if a monitor was disconnected or its work area shrank', () => {
+    expect(restoreAvatarBounds({ x: 2300, y: 760, ...size }, 100, [primary], primary)).toEqual({
+      x: 1680, y: 720, ...size,
+    });
+    const tiny = { x: -900, y: -120, width: 185, height: 200 };
+    expect(restoreAvatarBounds({ x: -890, y: 50, ...size }, 125, [tiny], tiny)).toEqual({
+      x: -890, y: -120, width: 150, height: 200,
+    });
+  });
+
+  it('uses the primary display and the preferred size on first launch', () => {
+    expect(restoreAvatarBounds(null, 75, [secondary, primary], primary)).toEqual({
+      x: 1716, y: 776, width: 180, height: 240,
+    });
   });
 });

@@ -4,14 +4,13 @@ import { createTrayBitmap } from './tray-icon';
 import type { WindowManager } from './windows/window-manager';
 
 /** Tray icon: the always-available way back to a hidden avatar. */
-export function createTray(windows: WindowManager): Tray {
+export function createTray(windows: WindowManager, getLocale: () => string) {
   const size = 32;
   const icon = nativeImage.createFromBitmap(createTrayBitmap(size), { width: size, height: size });
   const tray = new Tray(icon.resize({ width: 16, height: 16 }));
-  // Stage 3 switches this to the UI-language setting.
-  const t = createTranslator(resolveUiLocale(app.getLocale()));
-
   const rebuild = (): void => {
+    const t = createTranslator(resolveUiLocale(getLocale()));
+    tray.setToolTip(t('tray.tooltip'));
     tray.setContextMenu(
       Menu.buildFromTemplate([
         {
@@ -28,7 +27,6 @@ export function createTray(windows: WindowManager): Tray {
     );
   };
 
-  tray.setToolTip(t('tray.tooltip'));
   tray.on('click', () => {
     windows.toggleAvatar();
     rebuild();
@@ -36,5 +34,5 @@ export function createTray(windows: WindowManager): Tray {
   // Visibility can also change from the avatar's own hide button.
   tray.on('right-click', rebuild);
   rebuild();
-  return tray;
+  return { tray, rebuild };
 }

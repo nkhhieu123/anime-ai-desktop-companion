@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ChatEvent } from '@shared/ai';
-import { CHAT_EVENT_CHANNEL, IPC, type CompanionApi, type ScreenPoint } from '@shared/ipc';
+import { CHAT_EVENT_CHANNEL, DESKTOP_CHANGED_CHANNEL, IPC, type CompanionApi, type ScreenPoint } from '@shared/ipc';
+import type { DesktopSettings } from '@shared/desktop';
 
 /**
  * The renderer's only bridge to the main process. Each method maps to one
@@ -10,6 +11,15 @@ import { CHAT_EVENT_CHANNEL, IPC, type CompanionApi, type ScreenPoint } from '@s
 const point = (p: ScreenPoint): ScreenPoint => ({ x: Number(p?.x), y: Number(p?.y) });
 
 const api: CompanionApi = {
+  desktop: {
+    getSettings: () => ipcRenderer.invoke(IPC.desktopGet),
+    updateSettings: (patch) => ipcRenderer.invoke(IPC.desktopUpdate, patch),
+    onChanged: (listener) => {
+      const wrapped = (_event: unknown, settings: DesktopSettings) => listener(settings);
+      ipcRenderer.on(DESKTOP_CHANGED_CHANNEL, wrapped);
+      return () => ipcRenderer.removeListener(DESKTOP_CHANGED_CHANNEL, wrapped);
+    },
+  },
   avatar: {
     dragStart: (p) => ipcRenderer.send(IPC.avatarDragStart, point(p)),
     dragMove: (p) => ipcRenderer.send(IPC.avatarDragMove, point(p)),

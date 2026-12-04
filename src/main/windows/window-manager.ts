@@ -1,10 +1,9 @@
 import { BrowserWindow, screen, type WebContents } from 'electron';
 import type { ScreenPoint, WindowRole } from '@shared/ipc';
 import { secureWebPreferences } from '../security/web-preferences';
-import { clampToArea, computeDragPosition, defaultAvatarPosition, type Rect } from './drag';
+import { clampToArea, computeDragPosition, restoreAvatarBounds, sameBounds, type AvatarScale, type Rect } from './drag';
 import { log } from '../log';
 
-export const AVATAR_SIZE = { width: 240, height: 320 } as const;
 export const CHAT_SIZE = { width: 380, height: 560 } as const;
 
 export interface WindowManagerOptions {
@@ -12,6 +11,9 @@ export interface WindowManagerOptions {
   allowDevTools: boolean;
   loadPage(window: BrowserWindow, page: WindowRole): Promise<void>;
   onChatClosed(): void;
+  getAvatarScale(): AvatarScale;
+  loadAvatarBounds(): Rect | null;
+  saveAvatarBounds(bounds: Rect): void;
 }
 
 interface DragState {
@@ -27,6 +29,7 @@ export class WindowManager {
   private avatar: BrowserWindow | null = null;
   private chat: BrowserWindow | null = null;
   private drag: DragState | null = null;
+  private savedBounds: Rect | null = null;
 
   constructor(private readonly options: WindowManagerOptions) {}
 
@@ -53,11 +56,11 @@ export class WindowManager {
     if (this.avatar && !this.avatar.isDestroyed()) return this.avatar;
 
     const primary = screen.getPrimaryDisplay().workArea;
-    const position = defaultAvatarPosition(AVATAR_SIZE, primary);
+    this.savedBounds = this.options.loadAvatarBounds();
+    const bounds = restoreAvatarBounds(this.savedBounds, this.options.getAvatarScale(), workAreas(), primary);
 
     const win = new BrowserWindow({
-      ...AVATAR_SIZE,
-      ...position,
+      ...bounds,
       transparent: true,
       backgroundColor: '#00000000',
       frame: false,
@@ -75,8 +78,15 @@ export class WindowManager {
     // 'floating' keeps it above normal windows without fighting full-screen apps.
     win.setAlwaysOnTop(true, 'floating');
     win.setVisibleOnAllWorkspaces(true);
+    const recoverBounds = (): void => this.setAvatarScale(this.options.getAvatarScale());
+    screen.on('display-removed', recoverBounds);
+    screen.on('display-metrics-changed', recoverBounds);
+    win.on('moved', () => { if (!this.drag) this.persistBounds(); });
+    win.on('close', () => this.persistBounds());
     win.once('ready-to-show', () => win.showInactive());
     win.on('closed', () => {
+      screen.removeListener('display-removed', recoverBounds);
+      screen.removeListener('display-metrics-changed', recoverBounds);
       this.avatar = null;
       this.drag = null;
     });
@@ -95,7 +105,7 @@ export class WindowManager {
   }
 
   hideAvatar(): void {
-    this.drag = null;
+    this.dragEnd();
     this.avatar?.hide();
   }
 
@@ -157,15 +167,36 @@ export class WindowManager {
       this.drag.windowStart,
       this.drag.pointerStart,
       pointer,
-      AVATAR_SIZE,
+      this.avatar.getBounds(),
       workAreas(),
     );
     this.avatar.setPosition(next.x, next.y);
   }
 
   dragEnd(): void {
-    if (this.drag) log.debug('avatar moved', { x: this.avatar?.getPosition()[0], y: this.avatar?.getPosition()[1] });
+    if (this.drag) this.persistBounds();
     this.drag = null;
+  }
+
+  setAvatarScale(scale: AvatarScale): void {
+    if (!this.avatar || this.avatar.isDestroyed()) return;
+    this.drag = null;
+    const current = this.avatar.getBounds();
+    const next = restoreAvatarBounds(current, scale, workAreas(), screen.getPrimaryDisplay().workArea);
+    if (!sameBounds(current, next)) this.avatar.setBounds(next);
+    this.persistBounds();
+  }
+
+  private persistBounds(): void {
+    if (!this.avatar || this.avatar.isDestroyed()) return;
+    const bounds = this.avatar.getBounds();
+    if (sameBounds(this.savedBounds, bounds)) return;
+    try {
+      this.options.saveAvatarBounds(bounds);
+      this.savedBounds = bounds;
+    } catch {
+      log.warn('could not save avatar bounds');
+    }
   }
 
   /** Place chat to the left of the avatar when possible, inside the same display. */

@@ -18,7 +18,7 @@ export interface AiServiceDeps {
   settingsStore: SettingsStore;
   conversationStore: ConversationStore;
   createProvider(endpoint: string): LLMProvider;
-  uiLocale: string;
+  uiLocale: string | (() => string);
   /** Where chat events go; set by whoever owns the chat window. */
   emit(event: ChatEvent): void;
 }
@@ -34,13 +34,14 @@ export type SendResult =
 export class AiService {
   private settings!: AiSettings;
   private history: ConversationMessage[] = [];
+  private pendingWrite: Promise<void> = Promise.resolve();
   private active: { requestId: string; controller: AbortController; finished: Promise<void> } | null = null;
 
   constructor(private readonly deps: AiServiceDeps) {}
 
   async init(): Promise<void> {
     this.settings = await this.deps.settingsStore.load();
-    // Only read what was deliberately saved: the file is ignored while saving is off.
+    // Only restore history when the user previously opted in.
     this.history = this.settings.persistConversations ? await this.deps.conversationStore.load() : [];
   }
 
@@ -55,24 +56,27 @@ export class AiService {
   async updateSettings(input: unknown): Promise<AiSettingsPatchResult> {
     const parsed = parseAiSettingsPatch(input);
     if (!parsed.ok) return parsed;
-    const wasPersisting = this.settings.persistConversations;
-    const next = { ...this.settings, ...parsed.patch };
-    // Save first: if this throws, the running settings still match the file.
-    await this.deps.settingsStore.save(next);
-    this.settings = next;
-    if (wasPersisting && !this.settings.persistConversations) {
-      await this.deps.conversationStore.clear();
-    } else if (!wasPersisting && this.settings.persistConversations) {
-      await this.deps.conversationStore.save(this.history);
-    }
+    await this.queueWrite(async () => {
+      const next = { ...this.settings, ...parsed.patch };
+      const optingIn = !this.settings.persistConversations && next.persistConversations;
+      await this.deps.settingsStore.save(next, optingIn ? this.history : undefined);
+      this.settings = next;
+    });
     return parsed;
+  }
+
+  /** Keep overlapping IPC updates and completed model turns in their original order. */
+  private queueWrite(operation: () => Promise<void>): Promise<void> {
+    const write = this.pendingWrite.then(operation);
+    this.pendingWrite = write.catch(() => undefined);
+    return write;
   }
 
   async clearHistory(): Promise<void> {
     this.cancelAll();
     await this.active?.finished;
     this.history = [];
-    await this.deps.conversationStore.clear();
+    await this.queueWrite(() => this.deps.conversationStore.clear());
   }
 
   async checkConnection(): Promise<ConnectionReport> {
@@ -130,8 +134,9 @@ export class AiService {
     if (!model) return fail('no-model');
 
     const startedAt = new Date().toISOString();
+    const { uiLocale } = this.deps;
     const messages = buildPrompt({
-      systemPrompt: buildSystemPrompt(responseLanguage, this.deps.uiLocale),
+      systemPrompt: buildSystemPrompt(responseLanguage, typeof uiLocale === 'function' ? uiLocale() : uiLocale, userText),
       history: this.history,
       userText,
       maxHistoryMessages,
@@ -177,9 +182,10 @@ export class AiService {
         ...(cancelled ? { cancelled: true } : {}),
       },
     ]);
-    if (!this.settings.persistConversations) return false;
     try {
-      await this.deps.conversationStore.save(this.history);
+      await this.queueWrite(async () => {
+        if (this.settings.persistConversations) await this.deps.conversationStore.save(this.history);
+      });
       return false;
     } catch (error) {
       log.error('could not save conversation', { error: String(error) });

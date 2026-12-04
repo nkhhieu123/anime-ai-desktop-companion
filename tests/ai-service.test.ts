@@ -5,17 +5,19 @@ import { join } from 'node:path';
 import type { ChatEvent } from '@shared/ai';
 import { AiService } from '../src/main/ai/ai-service';
 import { OllamaProvider } from '../src/main/ai/ollama-provider';
-import { createConversationStore, createSettingsStore, type ConversationStore } from '../src/main/ai/stores';
+import type { ConversationStore } from '../src/main/ai/stores';
+import { DATABASE_FILENAME, openDatabase, type CompanionDatabase } from '../src/main/database';
 import { chunkLine, startMockOllama, streamText, type MockOllama } from '../src/main/testing/mock-ollama';
 
 /** Service + real stores + real provider against the mock server. */
 let mock: MockOllama;
 let dir: string;
+let db: CompanionDatabase;
 let events: ChatEvent[];
 
-function createService(conversationStore: ConversationStore = createConversationStore(dir)) {
+function createService(conversationStore: ConversationStore = db.conversationStore) {
   return new AiService({
-    settingsStore: createSettingsStore(dir),
+    settingsStore: db.settingsStore,
     conversationStore,
     createProvider: (endpoint) => new OllamaProvider(endpoint),
     uiLocale: 'vi-VN',
@@ -44,11 +46,13 @@ const sendAndWait = async (service: AiService, text: string) => {
 beforeEach(async () => {
   mock = await startMockOllama();
   dir = await mkdtemp(join(tmpdir(), 'companion-ai-'));
+  db = openDatabase(dir);
   events = [];
 });
 
 afterEach(async () => {
   await mock.close();
+  db.close();
   await rm(dir, { recursive: true, force: true });
 });
 
@@ -163,8 +167,8 @@ describe('errors stay out of the history', () => {
     // 50 ms is below the settings minimum on purpose, to keep this test fast.
     const provider = new OllamaProvider(mock.endpoint);
     const short = new AiService({
-      settingsStore: createSettingsStore(dir),
-      conversationStore: createConversationStore(dir),
+      settingsStore: db.settingsStore,
+      conversationStore: db.conversationStore,
       createProvider: () => ({
         id: 'short',
         getVersion: () => provider.getVersion(),
@@ -219,20 +223,18 @@ describe('cancel', () => {
 });
 
 describe('persistence is opt-in', () => {
-  const conversationFile = () => join(dir, 'conversation.json');
-
   it('writes nothing about the conversation by default', async () => {
     const service = await readyService();
     await sendAndWait(service, 'bí mật');
-    await expect(readdir(dir)).resolves.toEqual(['ai-settings.json']);
-    const settings = await readFile(join(dir, 'ai-settings.json'), 'utf8');
-    expect(settings).not.toContain('bí mật');
+    await expect(readdir(dir)).resolves.toEqual([DATABASE_FILENAME]);
+    expect((await readFile(join(dir, DATABASE_FILENAME))).includes(Buffer.from('bí mật'))).toBe(false);
   });
 
   it('saves once enabled and restores after a restart', async () => {
     const service = await readyService({ persistConversations: true });
     await sendAndWait(service, 'nhớ nhé');
-    expect(await readFile(conversationFile(), 'utf8')).toContain('nhớ nhé');
+    db.close();
+    db = openDatabase(dir);
 
     const restarted = createService();
     await restarted.init();
@@ -243,19 +245,20 @@ describe('persistence is opt-in', () => {
     const service = await readyService();
     await sendAndWait(service, 'before');
     await service.updateSettings({ persistConversations: true });
-    expect(await readFile(conversationFile(), 'utf8')).toContain('before');
+    await expect(db.conversationStore.load()).resolves.toHaveLength(2);
   });
 
   it('disabling it deletes the saved conversation but keeps the session', async () => {
     const service = await readyService({ persistConversations: true });
     await sendAndWait(service, 'xoá đi');
     await service.updateSettings({ persistConversations: false });
-    await expect(readdir(dir)).resolves.toEqual(['ai-settings.json']);
+    await expect(db.conversationStore.load()).resolves.toEqual([]);
+    expect((await readFile(join(dir, DATABASE_FILENAME))).includes(Buffer.from('xoá đi'))).toBe(false);
     expect(service.getHistory()).toHaveLength(2);
   });
 
-  it('does not load a leftover file while saving is off', async () => {
-    await createConversationStore(dir).save([{ role: 'user', content: 'old', at: new Date().toISOString() }]);
+  it('does not save a late write while saving is off', async () => {
+    await db.conversationStore.save([{ role: 'user', content: 'old', at: new Date().toISOString() }]);
     const service = createService();
     await service.init();
     expect(service.getHistory()).toEqual([]);
@@ -268,11 +271,11 @@ describe('persistence is opt-in', () => {
     service.send('two');
     await service.clearHistory();
     expect(service.getHistory()).toEqual([]);
-    await expect(readdir(dir)).resolves.toEqual(['ai-settings.json']);
+    await expect(db.conversationStore.load()).resolves.toEqual([]);
   });
 
   it('reports a failed save without losing the answer', async () => {
-    const store = createConversationStore(dir);
+    const store = db.conversationStore;
     let diskFull = false;
     const service = createService({
       ...store,
@@ -295,10 +298,10 @@ describe('settings', () => {
   it('keeps the old values when saving fails', async () => {
     const service = new AiService({
       settingsStore: {
-        load: createSettingsStore(dir).load,
+        load: db.settingsStore.load,
         save: () => Promise.reject(new Error('disk full')),
       },
-      conversationStore: createConversationStore(dir),
+      conversationStore: db.conversationStore,
       createProvider: (endpoint) => new OllamaProvider(endpoint),
       uiLocale: 'en-US',
       emit: () => undefined,
@@ -323,6 +326,18 @@ describe('settings', () => {
     const restarted = createService();
     await restarted.init();
     expect(restarted.getSettings()).toMatchObject({ model: 'mock-model:latest', responseLanguage: 'vi-VN' });
+  });
+
+  it('preserves overlapping changes and applies the last persistence choice', async () => {
+    const service = await readyService();
+    await sendAndWait(service, 'private text');
+    await Promise.all([
+      service.updateSettings({ responseLanguage: 'vi-VN' }),
+      service.updateSettings({ persistConversations: true }),
+      service.updateSettings({ persistConversations: false }),
+    ]);
+    expect(service.getSettings()).toMatchObject({ responseLanguage: 'vi-VN', persistConversations: false });
+    expect((await readFile(join(dir, DATABASE_FILENAME))).includes(Buffer.from('private text'))).toBe(false);
   });
 });
 

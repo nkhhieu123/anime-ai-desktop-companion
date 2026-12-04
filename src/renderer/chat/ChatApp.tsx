@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { DEFAULT_AI_SETTINGS, type AiSettings, type ConnectionReport } from '@shared/ai';
 import { chatReducer, INITIAL_CHAT_STATE, type UiMessage } from '@shared/chat-state';
-import { formatTime } from '@shared/i18n';
-import { locale, t } from '../i18n';
+import { formatDate, formatTime, type Translator } from '@shared/i18n';
+import { useDesktopPreferences } from '../i18n';
 import { connectionStatus, noticeText, STATUS_KEYS } from './messages';
 import { SettingsPanel } from './SettingsPanel';
 
 const now = () => new Date().toISOString();
 
 export function ChatApp() {
+  const { desktop, locale, t } = useDesktopPreferences();
   const [chat, dispatch] = useReducer(chatReducer, INITIAL_CHAT_STATE);
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [report, setReport] = useState<ConnectionReport | null>(null);
@@ -138,6 +139,9 @@ export function ChatApp() {
 
       {view === 'settings' && settings ? (
         <SettingsPanel
+          desktop={desktop}
+          locale={locale}
+          t={t}
           settings={settings}
           report={report}
           checking={checking}
@@ -151,7 +155,7 @@ export function ChatApp() {
           <main className="chat-log" aria-live="polite">
             {chat.messages.length === 0 && <p className="chat-empty">{t('chat.empty')}</p>}
             {chat.messages.map((message) => (
-              <MessageBubble key={message.id} message={message} />
+              <MessageBubble key={message.id} message={message} locale={locale} t={t} />
             ))}
             {chat.busy && !isStreaming && <p className="chat-thinking">{t('chat.thinking')}</p>}
             <div ref={listEnd} />
@@ -196,15 +200,17 @@ export function ChatApp() {
   );
 }
 
-function MessageBubble({ message }: { message: UiMessage }) {
+function MessageBubble({ message, locale, t }: { message: UiMessage; locale: string; t: Translator }) {
+  const at = new Date(message.at);
+  const timestamp = <time dateTime={message.at} title={formatDate(at, locale)}>{formatTime(at, locale)}</time>;
   if (message.kind === 'notice') {
     return (
       <article className="bubble bubble-system" role="alert">
         <header>
           <span>{t('chat.system')}</span>
-          <time dateTime={message.at}>{formatTime(new Date(message.at), locale)}</time>
+          {timestamp}
         </header>
-        <p>{noticeText(message)}</p>
+        <p>{noticeText(message, t)}</p>
       </article>
     );
   }
@@ -213,7 +219,7 @@ function MessageBubble({ message }: { message: UiMessage }) {
     <article className={`bubble bubble-${message.author}${status}`}>
       <header>
         <span>{t(message.author === 'user' ? 'chat.you' : 'chat.companion')}</span>
-        <time dateTime={message.at}>{formatTime(new Date(message.at), locale)}</time>
+        {timestamp}
       </header>
       {/* Rendered as a text node: model output can never become markup. */}
       <p>{message.text}</p>

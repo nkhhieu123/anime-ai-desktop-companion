@@ -1,6 +1,7 @@
 import { app, BrowserWindow, type Tray } from 'electron';
 import { spawn } from 'node:child_process';
-import { readdir, rm } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
+import { join } from 'node:path';
 import { createTranslator, resolveUiLocale } from '@shared/i18n';
 import { chunkLine, startMockOllama, streamText } from './testing/mock-ollama';
 import type { WindowManager } from './windows/window-manager';
@@ -42,7 +43,7 @@ async function probe(win: BrowserWindow, label: string, checks: Check[]): Promis
     { name: `${label}: no process`, ok: result.hasProcess === false },
     { name: `${label}: no module`, ok: result.hasModule === false },
     { name: `${label}: no raw ipcRenderer`, ok: result.hasIpcRenderer === false },
-    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat', detail: String(result.companionKeys) },
+    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop', detail: String(result.companionKeys) },
     { name: `${label}: api frozen`, ok: result.apiFrozen === true },
     { name: `${label}: CSP meta present`, ok: typeof result.csp === 'string' && String(result.csp).includes("default-src 'none'") },
     { name: `${label}: React rendered`, ok: result.rootRendered === true },
@@ -222,16 +223,17 @@ async function checkAiFlow(
     checks.push({ name: 'ai: empty answer reported', ok: empty === t('chat.error.empty'), detail: empty });
 
     // Conversations stay off the disk unless the user opts in.
-    const files = await readdir(dataDir);
-    checks.push({ name: 'privacy: nothing saved by default', ok: !files.includes('conversation.json'), detail: files.join(',') });
-    await evaluate(`window.companion.ai.updateSettings({ persistConversations: true })`);
-    const saved = await readdir(dataDir);
-    await evaluate(`window.companion.ai.updateSettings({ persistConversations: false })`);
-    const deleted = await readdir(dataDir);
-    checks.push({
-      name: 'privacy: opt-in saves, opt-out deletes',
-      ok: saved.includes('conversation.json') && !deleted.includes('conversation.json'),
-    });
+    const db = new DatabaseSync(join(dataDir, 'companion.sqlite'), { readOnly: true });
+    try {
+      const count = () => Number(db.prepare('SELECT count(*) AS total FROM messages').get()?.total);
+      checks.push({ name: 'privacy: nothing saved by default', ok: count() === 0 });
+      await evaluate(`window.companion.ai.updateSettings({ persistConversations: true })`);
+      const saved = count();
+      await evaluate(`window.companion.ai.updateSettings({ persistConversations: false })`);
+      checks.push({ name: 'privacy: opt-in saves, opt-out deletes', ok: saved > 0 && count() === 0 });
+    } finally {
+      db.close();
+    }
 
     // Ollama goes away.
     await mock.close();
@@ -239,7 +241,6 @@ async function checkAiFlow(
     checks.push({ name: 'ai: lost connection reported', ok: lost === t('chat.error.connection'), detail: lost });
   } finally {
     await mock.close();
-    await rm(dataDir, { recursive: true, force: true }).catch(() => undefined);
   }
 }
 
@@ -259,7 +260,7 @@ function launchSecondInstance(): Promise<number | null> {
   });
 }
 
-export async function runSmokeTest(windows: WindowManager, shell: SmokeShell): Promise<void> {
+export async function runSmokeTest(windows: WindowManager, shell: SmokeShell): Promise<number> {
   const timer = setTimeout(() => {
     log.error('smoke test timed out');
     app.exit(1);
@@ -305,6 +306,23 @@ export async function runSmokeTest(windows: WindowManager, shell: SmokeShell): P
     checks.push({ name: 'ipc: avatar cannot use chat:send', ok: fromAvatar?.ok === false });
 
     await checkAiFlow(chat, avatar, shell.dataDir, checks);
+
+    const forbidden = await avatar.webContents.executeJavaScript(
+      `window.companion.desktop.updateSettings({ avatarScale: 75 })`);
+    checks.push({ name: 'desktop: only chat can save preferences', ok: forbidden.ok === false });
+    const changed = await chat.webContents.executeJavaScript(
+      `window.companion.desktop.updateSettings({ avatarScale: 75, uiLanguage: 'vi-VN' })`);
+    const [scaledWidth, scaledHeight] = avatar.getSize();
+    checks.push({ name: 'desktop: live avatar resize', ok: changed.ok && scaledWidth === 180 && scaledHeight === 240 });
+    for (const [label, win] of [['avatar', avatar], ['chat', chat]] as const) {
+      const language = await win.webContents.executeJavaScript(`new Promise(resolve => {
+        let attempts = 0;
+        const check = () => document.documentElement.lang === 'vi-VN' || ++attempts === 50
+          ? resolve(document.documentElement.lang) : setTimeout(check, 20);
+        check();
+      })`);
+      checks.push({ name: `desktop: live Vietnamese UI in ${label}`, ok: language === 'vi-VN' });
+    }
 
     // Renderers must not be able to open new windows.
     const before = BrowserWindow.getAllWindows().length;
@@ -360,5 +378,5 @@ export async function runSmokeTest(windows: WindowManager, shell: SmokeShell): P
     console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? `  (${c.detail})` : ''}`);
   }
   console.log(`\nSmoke test: ${checks.length - failed.length}/${checks.length} passed`);
-  app.exit(failed.length === 0 ? 0 : 1);
+  return failed.length === 0 ? 0 : 1;
 }

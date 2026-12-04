@@ -1,4 +1,5 @@
 import type { ScreenPoint } from '@shared/ipc';
+import type { DesktopSettings } from '@shared/desktop';
 
 export interface Rect {
   x: number;
@@ -10,6 +11,25 @@ export interface Rect {
 export interface Size {
   width: number;
   height: number;
+}
+
+export const AVATAR_SIZE = { width: 240, height: 320 } as const;
+export type AvatarScale = DesktopSettings['avatarScale'];
+
+function isIntegerInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+export function parseAvatarBounds(raw: unknown): Rect | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const { x, y, width, height } = raw as Record<string, unknown>;
+  if (!isIntegerInRange(x, -100_000, 100_000) || !isIntegerInRange(y, -100_000, 100_000) ||
+      !isIntegerInRange(width, 1, 4096) || !isIntegerInRange(height, 1, 4096)) return null;
+  return { x, y, width, height };
+}
+
+export function sameBounds(a: Rect | null, b: Rect): boolean {
+  return !!a && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
 function contains(area: Rect, point: ScreenPoint): boolean {
@@ -73,4 +93,22 @@ export function defaultAvatarPosition(size: Size, workArea: Rect, margin = 24): 
     size,
     workArea,
   );
+}
+
+/** Electron screen rectangles and persisted bounds are in device-independent pixels. */
+export function restoreAvatarBounds(
+  saved: Rect | null,
+  scale: AvatarScale,
+  areas: readonly Rect[],
+  primary: Rect,
+): Rect {
+  const center = saved && { x: saved.x + saved.width / 2, y: saved.y + saved.height / 2 };
+  const area = (center && pickWorkArea(areas, center)) ?? primary;
+  const ratio = Math.min(scale / 100, area.width / AVATAR_SIZE.width, area.height / AVATAR_SIZE.height);
+  const size = {
+    width: Math.max(1, Math.floor(AVATAR_SIZE.width * ratio)),
+    height: Math.max(1, Math.floor(AVATAR_SIZE.height * ratio)),
+  };
+  const position = saved ? clampToArea(saved, size, area) : defaultAvatarPosition(size, area);
+  return { ...position, ...size };
 }
