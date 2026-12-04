@@ -80,10 +80,12 @@ Ngày 04/12/2026, bộ test đã liệt kê giọng thật và tổng hợp ti�
 
 ## Chặng 5 — Voice input (STT)
 
-- [ ] Interface `SttEngine`; adapter whisper.cpp (binary + model do người dùng cài, đường dẫn cấu hình).
-- [ ] Thu âm trong renderer (getUserMedia) chỉ khi người dùng bấm/giữ nút; permission handler chỉ cho phép `media` audio từ chat window.
-- [ ] Chọn ngôn ngữ hoặc auto-detect; không lưu audio sau khi nhận dạng (trừ khi người dùng bật).
-- [ ] Test: adapter với binary giả, xoá file tạm, timeout.
+- [x] Interface `SttEngine`; adapter whisper.cpp (binary + model do người dùng cài, đường dẫn cấu hình).
+- [x] Thu âm trong renderer (getUserMedia) chỉ khi người dùng bấm/giữ nút; permission handler chỉ cho phép `media` audio từ chat window.
+- [x] Chọn ngôn ngữ hoặc auto-detect; không lưu audio sau khi nhận dạng (trừ khi người dùng bật).
+- [x] Test: adapter với binary giả, xoá file tạm, timeout.
+
+Electron đạt 54/54, gồm chép âm thanh mô phỏng vào bản nháp. Đã chạy whisper-cli b5907 với ggml-tiny.en và mẫu JFK thật qua stdin trên Windows. Chất lượng tiếng Việt qua micro vật lý chưa được đo.
 
 ## Chặng 6 — Computer use, permissions, app launcher
 

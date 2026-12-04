@@ -1,3 +1,4 @@
+import { DictationButton } from './DictationButton';
 import { useSpeaking } from '../speech';
 import { useCallback, useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { DEFAULT_AI_SETTINGS, type AiSettings, type ConnectionReport } from '@shared/ai';
@@ -174,6 +175,7 @@ export function ChatApp() {
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onKeyDown}
             />
+            <DictationButton t={t} disabled={chat.busy} onText={text => setDraft(value => value ? value + ' ' + text : text)} />
             <div className="chat-input-row">
               {last?.kind === 'text' && last.author === 'companion' && !chat.busy && (
                 <button type="button" className="secondary-button" onClick={() => speaking ? window.companion.tts.stop() : window.companion.tts.readLatest()}>

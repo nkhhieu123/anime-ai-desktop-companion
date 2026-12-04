@@ -1,3 +1,4 @@
+import { STT_IPC, type SttApi } from './stt';
 import type { TtsApi } from './tts';
 import type { DesktopSettings, DesktopSettingsUpdate } from './desktop';
 import {
@@ -13,6 +14,7 @@ import {
  * Every channel is listed here; main rejects anything else.
  */
 export const IPC = {
+  ...STT_IPC,
   ttsGet: 'tts:get',
   ttsUpdate: 'tts:update',
   ttsList: 'tts:voices',
@@ -67,6 +69,12 @@ export const CHANNEL_ROLES: Record<IpcChannel, readonly WindowRole[]> = {
   [IPC.ttsRead]: ['chat'],
   [IPC.ttsStop]: ['chat'],
   [IPC.ttsStatus]: ['avatar', 'chat'],
+  [IPC.sttGet]: ['chat'],
+  [IPC.sttChoose]: ['chat'],
+  [IPC.sttLanguage]: ['chat'],
+  [IPC.sttBegin]: ['chat'],
+  [IPC.sttTranscribe]: ['chat'],
+  [IPC.sttCancel]: ['chat'],
   [IPC.appGetInfo]: ['avatar', 'chat'],
   [IPC.desktopGet]: ['avatar', 'chat'],
   [IPC.desktopUpdate]: ['chat'],
@@ -101,6 +109,7 @@ export interface AppInfo {
 
 /** The API exposed on `window.companion` by the preload script. */
 export interface CompanionApi {
+  stt: SttApi;
   tts: TtsApi;
   desktop: {
     getSettings(): Promise<DesktopSettings | null>;

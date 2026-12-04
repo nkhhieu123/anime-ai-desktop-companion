@@ -1,3 +1,4 @@
+import { checkDictationFlow } from './testing/smoke-stt';
 import { app, BrowserWindow, type Tray } from 'electron';
 import { spawn } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
@@ -43,7 +44,7 @@ async function probe(win: BrowserWindow, label: string, checks: Check[]): Promis
     { name: `${label}: no process`, ok: result.hasProcess === false },
     { name: `${label}: no module`, ok: result.hasModule === false },
     { name: `${label}: no raw ipcRenderer`, ok: result.hasIpcRenderer === false },
-    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop,tts', detail: String(result.companionKeys) },
+    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop,stt,tts', detail: String(result.companionKeys) },
     { name: `${label}: api frozen`, ok: result.apiFrozen === true },
     { name: `${label}: CSP meta present`, ok: typeof result.csp === 'string' && String(result.csp).includes("default-src 'none'") },
     { name: `${label}: React rendered`, ok: result.rootRendered === true },
@@ -306,6 +307,7 @@ export async function runSmokeTest(windows: WindowManager, shell: SmokeShell): P
     checks.push({ name: 'ipc: avatar cannot use chat:send', ok: fromAvatar?.ok === false });
 
     await checkAiFlow(chat, avatar, shell.dataDir, checks);
+    checks.push({ name: 'dictation: generated audio reaches editable draft', ok: await checkDictationFlow(chat) });
 
     const forbidden = await avatar.webContents.executeJavaScript(
       `window.companion.desktop.updateSettings({ avatarScale: 75 })`);

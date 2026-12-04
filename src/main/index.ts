@@ -1,3 +1,5 @@
+import { registerDictation } from './voice/stt-ipc';
+import { createSmokeStt } from './testing/smoke-stt';
 import { IPC } from '@shared/ipc';
 import { TTS_IDLE, type TtsVoicesResult } from '@shared/tts';
 import { SapiTtsEngine } from './voice/tts-engine';
@@ -70,13 +72,15 @@ function start(): void {
   if (!settings.hardwareAcceleration) app.disableHardwareAcceleration();
   configureLogging(join(dataDir, 'logs'), settings.logLevel);
   const getLocale = () => settings.uiLanguage === 'system' ? app.getLocale() : settings.uiLanguage;
-  hardenApp(isTrustedUrl);
+  let dictation: ReturnType<typeof registerDictation> | undefined;
+  if (isSmokeTest) app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+  hardenApp(isTrustedUrl, wc => !!wc && wc === windows.chatWindow?.webContents && !!dictation?.canRequestMicrophone());
 
   const windows = new WindowManager({
     preloadPath,
     allowDevTools: !app.isPackaged,
     loadPage,
-    onChatClosed: () => { ai?.cancelAll(); speech.stop(); },
+    onChatClosed: () => { ai?.cancelAll(); speech.stop(); dictation?.cancel(); },
     loadAvatarBounds: () => parseAvatarBounds(database.readPreference('avatarBounds')),
     saveAvatarBounds: (bounds) => database.writePreference('avatarBounds', bounds),
     getAvatarScale: () => settings.avatarScale,
@@ -110,6 +114,7 @@ function start(): void {
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
     ai?.cancelAll();
+    dictation?.cancel();
     engine.dispose();
     router.dispose();
     tray?.tray.destroy();
@@ -131,6 +136,7 @@ function start(): void {
         },
       });
       await ai.init();
+      dictation = registerDictation(router, windows, database, isSmokeTest ? createSmokeStt(dataDir, database) : undefined);
       router.handle(IPC.ttsGet, (_, args) => !args.length ? speech.getSettings() : null, null);
       router.handle(IPC.ttsUpdate, (_, args) => args.length === 1 ? speech.updateSettings(args[0]) : null, null);
       router.handle<TtsVoicesResult>(IPC.ttsList, async (_, args) => args.length ? { ok: false } : { ok: true, voices: await speech.listVoices() }, { ok: false });

@@ -1,4 +1,4 @@
-import { app, session } from 'electron';
+import { app, session, type WebContents } from 'electron';
 import { log } from '../log';
 
 /**
@@ -8,7 +8,7 @@ import { log } from '../log';
  * - no <webview>
  * - all permission requests denied (voice input will opt in explicitly later)
  */
-export function hardenApp(isTrustedUrl: (url: string) => boolean): void {
+export function hardenApp(isTrustedUrl: (url: string) => boolean, microphoneAllowed: (wc: WebContents | null) => boolean): void {
   app.enableSandbox();
 
   app.on('web-contents-created', (_event, contents) => {
@@ -51,11 +51,15 @@ export function hardenApp(isTrustedUrl: (url: string) => boolean): void {
 
   app.whenReady().then(() => {
     const ses = session.defaultSession;
-    ses.setPermissionRequestHandler((_wc, permission, callback) => {
-      log.warn('denied permission request', { permission });
-      callback(false);
+    ses.setPermissionRequestHandler((wc, permission, callback, details) => {
+      const allow = permission === 'media' && microphoneAllowed(wc) && details.isMainFrame &&
+        isTrustedUrl(details.requestingUrl) && 'mediaTypes' in details &&
+        details.mediaTypes?.length === 1 && details.mediaTypes[0] === 'audio';
+      callback(!!allow);
     });
-    ses.setPermissionCheckHandler(() => false);
+    ses.setPermissionCheckHandler((wc, permission, _origin, details) =>
+      permission === 'media' && microphoneAllowed(wc) && details.isMainFrame &&
+      isTrustedUrl(details.requestingUrl ?? wc?.getURL() ?? '') && details.mediaType === 'audio');
     ses.setDevicePermissionHandler(() => false);
   });
 }

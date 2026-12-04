@@ -1,3 +1,4 @@
+import { dictationApi } from './stt';
 import type { TtsStatus } from '@shared/tts';
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ChatEvent } from '@shared/ai';
@@ -12,6 +13,7 @@ import type { DesktopSettings } from '@shared/desktop';
 const point = (p: ScreenPoint): ScreenPoint => ({ x: Number(p?.x), y: Number(p?.y) });
 
 const api: CompanionApi = {
+  stt: dictationApi,
   tts: {
     getSettings: () => ipcRenderer.invoke(IPC.ttsGet),
     updateSettings: (patch) => ipcRenderer.invoke(IPC.ttsUpdate, patch),
