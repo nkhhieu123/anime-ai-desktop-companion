@@ -1,3 +1,4 @@
+import { SpeechFields } from './SpeechFields';
 import { useState } from 'react';
 import { AI_LIMITS, type AiSettings, type ConnectionReport, type ResponseLanguage } from '@shared/ai';
 import type { DesktopSettings } from '@shared/desktop';
@@ -180,6 +181,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
         {errors.persistConversations && <p className="field-error">{t(errors.persistConversations)}</p>}
       </div>
 
+      <SpeechFields t={t} />
       {desktop && <DesktopFields settings={desktop} locale={locale} t={t} />}
 
       <div className="settings-actions">

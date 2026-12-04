@@ -43,7 +43,7 @@ async function probe(win: BrowserWindow, label: string, checks: Check[]): Promis
     { name: `${label}: no process`, ok: result.hasProcess === false },
     { name: `${label}: no module`, ok: result.hasModule === false },
     { name: `${label}: no raw ipcRenderer`, ok: result.hasIpcRenderer === false },
-    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop', detail: String(result.companionKeys) },
+    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop,tts', detail: String(result.companionKeys) },
     { name: `${label}: api frozen`, ok: result.apiFrozen === true },
     { name: `${label}: CSP meta present`, ok: typeof result.csp === 'string' && String(result.csp).includes("default-src 'none'") },
     { name: `${label}: React rendered`, ok: result.rootRendered === true },

@@ -137,3 +137,4 @@ body.avatar-body {
     animation: none;
   }
 }
+.speaking-indicator { position: absolute; bottom: 4px; left: 12px; z-index: 2; color: white; background: #43364a; border-radius: 8px; padding: 3px 8px; pointer-events: none; }

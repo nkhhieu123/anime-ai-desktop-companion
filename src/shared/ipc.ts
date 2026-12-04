@@ -1,3 +1,4 @@
+import type { TtsApi } from './tts';
 import type { DesktopSettings, DesktopSettingsUpdate } from './desktop';
 import {
   AI_LIMITS,
@@ -12,6 +13,13 @@ import {
  * Every channel is listed here; main rejects anything else.
  */
 export const IPC = {
+  ttsGet: 'tts:get',
+  ttsUpdate: 'tts:update',
+  ttsList: 'tts:voices',
+  ttsRead: 'tts:read',
+  ttsStop: 'tts:stop',
+  ttsStatus: 'tts:status',
+
   avatarDragStart: 'avatar:drag-start',
   avatarDragMove: 'avatar:drag-move',
   avatarDragEnd: 'avatar:drag-end',
@@ -53,6 +61,12 @@ export const CHANNEL_ROLES: Record<IpcChannel, readonly WindowRole[]> = {
   [IPC.aiGetSettings]: ['chat'],
   [IPC.aiUpdateSettings]: ['chat'],
   [IPC.aiCheckConnection]: ['chat'],
+  [IPC.ttsGet]: ['chat'],
+  [IPC.ttsUpdate]: ['chat'],
+  [IPC.ttsList]: ['chat'],
+  [IPC.ttsRead]: ['chat'],
+  [IPC.ttsStop]: ['chat'],
+  [IPC.ttsStatus]: ['avatar', 'chat'],
   [IPC.appGetInfo]: ['avatar', 'chat'],
   [IPC.desktopGet]: ['avatar', 'chat'],
   [IPC.desktopUpdate]: ['chat'],
@@ -87,6 +101,7 @@ export interface AppInfo {
 
 /** The API exposed on `window.companion` by the preload script. */
 export interface CompanionApi {
+  tts: TtsApi;
   desktop: {
     getSettings(): Promise<DesktopSettings | null>;
     updateSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettingsUpdate>;

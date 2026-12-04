@@ -1,3 +1,4 @@
+import { useSpeaking } from '../speech';
 import { useRef, useState, type PointerEvent } from 'react';
 import { useDesktopPreferences } from '../i18n';
 import { Character } from './Character';
@@ -7,6 +8,7 @@ import { Character } from './Character';
  * only reports screen coordinates, main computes and clamps the position.
  */
 export function AvatarApp() {
+  const speaking = useSpeaking();
   const { t } = useDesktopPreferences();
   const [dragging, setDragging] = useState(false);
   const pending = useRef<{ x: number; y: number } | null>(null);
@@ -45,6 +47,7 @@ export function AvatarApp() {
 
   return (
     <div className="avatar-root">
+      {speaking && <span className="speaking-indicator" role="status">{t('speech.speaking')}</span>}
       <div className="avatar-toolbar" role="toolbar">
         <button
           type="button"

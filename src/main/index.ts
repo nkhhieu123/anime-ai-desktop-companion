@@ -1,3 +1,7 @@
+import { IPC } from '@shared/ipc';
+import { TTS_IDLE, type TtsVoicesResult } from '@shared/tts';
+import { SapiTtsEngine } from './voice/tts-engine';
+import { TtsService } from './voice/tts-service';
 import { app, globalShortcut, type BrowserWindow } from 'electron';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -72,13 +76,27 @@ function start(): void {
     preloadPath,
     allowDevTools: !app.isPackaged,
     loadPage,
-    onChatClosed: () => ai?.cancelAll(),
+    onChatClosed: () => { ai?.cancelAll(); speech.stop(); },
     loadAvatarBounds: () => parseAvatarBounds(database.readPreference('avatarBounds')),
     saveAvatarBounds: (bounds) => database.writePreference('avatarBounds', bounds),
     getAvatarScale: () => settings.avatarScale,
   });
   const router = new IpcRouter({ roleOf: (wc) => windows.roleOf(wc), isTrustedUrl });
 
+  const engine = new SapiTtsEngine();
+  const speech = new TtsService({
+    engine, load: () => database.readPreference('speech'),
+    save: (value) => database.writePreference('speech', value),
+    emit: (status) => {
+      for (const win of [windows.avatarWindow, windows.chatWindow]) {
+        if (win && !win.isDestroyed()) win.webContents.send('tts:changed', status);
+      }
+    },
+  });
+  const readLatest = (automatic = false) => {
+    const last = ai?.getHistory().at(-1);
+    if (last?.role === 'assistant') void speech.read(last.content, getLocale(), automatic);
+  };
   let tray: ReturnType<typeof createTray> | null = null;
   let ai: AiService | null = null;
 
@@ -92,6 +110,7 @@ function start(): void {
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
     ai?.cancelAll();
+    engine.dispose();
     router.dispose();
     tray?.tray.destroy();
     database.close();
@@ -106,11 +125,18 @@ function start(): void {
         createProvider: (endpoint) => new OllamaProvider(endpoint),
         uiLocale: getLocale,
         emit: (event) => {
+          if (event.type === 'done') readLatest(true);
           const chat = windows.chatWindow;
           if (chat && !chat.isDestroyed()) chat.webContents.send(CHAT_EVENT_CHANNEL, event);
         },
       });
       await ai.init();
+      router.handle(IPC.ttsGet, (_, args) => !args.length ? speech.getSettings() : null, null);
+      router.handle(IPC.ttsUpdate, (_, args) => args.length === 1 ? speech.updateSettings(args[0]) : null, null);
+      router.handle<TtsVoicesResult>(IPC.ttsList, async (_, args) => args.length ? { ok: false } : { ok: true, voices: await speech.listVoices() }, { ok: false });
+      router.handle(IPC.ttsStatus, (_, args) => args.length ? TTS_IDLE : speech.getStatus(), TTS_IDLE);
+      router.on(IPC.ttsRead, (_, args) => { if (!args.length) readLatest(); });
+      router.on(IPC.ttsStop, (_, args) => { if (!args.length) speech.stop(); });
       registerIpcHandlers(router, windows, ai, {
         get: () => settings,
         update(patch) {

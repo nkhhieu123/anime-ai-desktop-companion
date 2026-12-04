@@ -1,3 +1,4 @@
+import { useSpeaking } from '../speech';
 import { useCallback, useEffect, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { DEFAULT_AI_SETTINGS, type AiSettings, type ConnectionReport } from '@shared/ai';
 import { chatReducer, INITIAL_CHAT_STATE, type UiMessage } from '@shared/chat-state';
@@ -9,6 +10,7 @@ import { SettingsPanel } from './SettingsPanel';
 const now = () => new Date().toISOString();
 
 export function ChatApp() {
+  const speaking = useSpeaking();
   const { desktop, locale, t } = useDesktopPreferences();
   const [chat, dispatch] = useReducer(chatReducer, INITIAL_CHAT_STATE);
   const [settings, setSettings] = useState<AiSettings | null>(null);
@@ -173,6 +175,11 @@ export function ChatApp() {
               onKeyDown={onKeyDown}
             />
             <div className="chat-input-row">
+              {last?.kind === 'text' && last.author === 'companion' && !chat.busy && (
+                <button type="button" className="secondary-button" onClick={() => speaking ? window.companion.tts.stop() : window.companion.tts.readLatest()}>
+                  {t(speaking ? 'speech.stop' : 'speech.read')}
+                </button>
+              )}
               <span className={`counter${tooLong ? ' is-over' : ''}`}>
                 {t('chat.counter', { count: draft.length, max: maxLength })}
               </span>

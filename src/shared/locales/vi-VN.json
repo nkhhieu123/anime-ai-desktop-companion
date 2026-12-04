@@ -78,5 +78,16 @@
   "settings.clearConfirm": "Bấm lần nữa để xoá",
   "settings.invalidEndpoint": "Chỉ cho phép địa chỉ http trên máy này, ví dụ http://127.0.0.1:11434.",
   "settings.invalidNumber": "Nhập số nguyên từ {min} đến {max}.",
-  "settings.saveError": "Không lưu được cài đặt này."
+  "settings.saveError": "Không lưu được cài đặt này.",
+  "speech.title": "Giọng đọc",
+  "speech.auto": "Tự đọc câu trả lời mới",
+  "speech.voice": "Giọng",
+  "speech.default": "Theo ngôn ngữ câu trả lời",
+  "speech.rate": "Tốc độ",
+  "speech.volume": "Âm lượng",
+  "speech.speaking": "Đang nói…",
+  "speech.read": "Đọc thành tiếng",
+  "speech.stop": "Dừng đọc",
+  "speech.noVoice": "Không tìm thấy giọng Windows phù hợp.",
+  "speech.fallback": "Đang dùng giọng khác đã cài."
 }

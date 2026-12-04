@@ -70,11 +70,13 @@ Kiểm thử Electron trên Windows đạt 53/53, gồm đổi ngôn ngữ ở c
 
 ## Chặng 4 — Voice output (TTS)
 
-- [ ] Interface `TtsEngine` (listVoices, speak, stop).
-- [ ] Adapter Windows SAPI (System.Speech qua PowerShell process có tham số cố định, không ghép chuỗi lệnh).
-- [ ] Liệt kê voice thực có trên máy; cảnh báo khi không có voice cho ngôn ngữ đã chọn; fallback.
-- [ ] Cấu hình voice, tốc độ, âm lượng; avatar có trạng thái "đang nói".
-- [ ] Test: chọn voice theo locale, xử lý thiếu voice, escape đầu vào.
+- [x] Interface `TtsEngine` (listVoices, speak, stop).
+- [x] Adapter Windows SAPI (System.Speech qua PowerShell process có tham số cố định, không ghép chuỗi lệnh).
+- [x] Liệt kê voice thực có trên máy; cảnh báo khi không có voice cho ngôn ngữ đã chọn; fallback.
+- [x] Cấu hình voice, tốc độ, âm lượng; avatar có trạng thái "đang nói".
+- [x] Test: chọn voice theo locale, xử lý thiếu voice, escape đầu vào.
+
+Ngày 04/12/2026, bộ test đã liệt kê giọng thật và tổng hợp tiếng nói qua SAPI ở chế độ im lặng trên Windows. Smoke test Electron đạt 53/53.
 
 ## Chặng 5 — Voice input (STT)
 

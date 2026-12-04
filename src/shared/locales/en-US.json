@@ -78,5 +78,16 @@
   "settings.clearConfirm": "Click again to clear",
   "settings.invalidEndpoint": "Only an http address on this computer is allowed, such as http://127.0.0.1:11434.",
   "settings.invalidNumber": "Enter a whole number from {min} to {max}.",
-  "settings.saveError": "Could not save this setting."
+  "settings.saveError": "Could not save this setting.",
+  "speech.title": "Speech",
+  "speech.auto": "Read new replies aloud",
+  "speech.voice": "Voice",
+  "speech.default": "Follow reply language",
+  "speech.rate": "Rate",
+  "speech.volume": "Volume",
+  "speech.speaking": "Speaking…",
+  "speech.read": "Read aloud",
+  "speech.stop": "Stop reading",
+  "speech.noVoice": "No compatible Windows voice is available.",
+  "speech.fallback": "Using another installed voice."
 }

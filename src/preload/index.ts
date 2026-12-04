@@ -1,3 +1,4 @@
+import type { TtsStatus } from '@shared/tts';
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ChatEvent } from '@shared/ai';
 import { CHAT_EVENT_CHANNEL, DESKTOP_CHANGED_CHANNEL, IPC, type CompanionApi, type ScreenPoint } from '@shared/ipc';
@@ -11,6 +12,19 @@ import type { DesktopSettings } from '@shared/desktop';
 const point = (p: ScreenPoint): ScreenPoint => ({ x: Number(p?.x), y: Number(p?.y) });
 
 const api: CompanionApi = {
+  tts: {
+    getSettings: () => ipcRenderer.invoke(IPC.ttsGet),
+    updateSettings: (patch) => ipcRenderer.invoke(IPC.ttsUpdate, patch),
+    listVoices: () => ipcRenderer.invoke(IPC.ttsList),
+    readLatest: () => ipcRenderer.send(IPC.ttsRead),
+    stop: () => ipcRenderer.send(IPC.ttsStop),
+    getStatus: () => ipcRenderer.invoke(IPC.ttsStatus),
+    onStatus: (listener) => {
+      const wrapped = (_event: unknown, value: TtsStatus) => listener(value);
+      ipcRenderer.on('tts:changed', wrapped);
+      return () => ipcRenderer.removeListener('tts:changed', wrapped);
+    },
+  },
   desktop: {
     getSettings: () => ipcRenderer.invoke(IPC.desktopGet),
     updateSettings: (patch) => ipcRenderer.invoke(IPC.desktopUpdate, patch),
