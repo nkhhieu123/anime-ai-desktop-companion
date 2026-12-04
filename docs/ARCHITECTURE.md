@@ -1,6 +1,6 @@
 # Kiến trúc
 
-Tài liệu này mô tả kiến trúc **hiện tại** (tới chặng 3) và các điểm mở rộng đã định cho những chặng sau. Phần đánh dấu *(planned)* là thiết kế, chưa có code.
+Tài liệu này mô tả kiến trúc của ứng dụng trên Windows.
 
 ## Tổng quan tiến trình
 
@@ -13,7 +13,7 @@ Tài liệu này mô tả kiến trúc **hiện tại** (tới chặng 3) và c�
 │ ipc/handlers.ts   handler theo kênh                                             │
 │ windows/          WindowManager (avatar, chat), drag.ts (tính toán thuần)       │
 │ ai/               AiService, LLMProvider, OllamaProvider, hội thoại, lưu trữ    │
-│ (planned) voice, memory, computer-use, database                                 │
+│ voice, personal, tools, database                                                │
 └───────────────▲───────────────────────────────────────▲─────────────────────────┘
                 │ IPC (kênh cố định trong shared/ipc.ts) │
 ┌───────────────┴──────────┐               ┌────────────┴─────────────┐
@@ -37,10 +37,10 @@ Tài liệu này mô tả kiến trúc **hiện tại** (tới chặng 3) và c�
 | logging | `src/main/log.ts` | Ghi file, xoay vòng, redaction |
 | ai-core, llm-providers | `src/main/ai/` | `AiService`, interface `LLMProvider`, adapter `OllamaProvider` |
 | settings (AI) | `src/shared/ai.ts`, `src/main/ai/stores.ts` | SQLite với migration từ JSON |
-| voice-input / voice-output | *(planned, chặng 4–5)* `src/main/voice/` | Interface `SttEngine`, `TtsEngine` |
-| memory-manager, database | *(planned, chặng 3, 7)* | SQLite + migration |
-| computer-use, app-launcher | *(planned, chặng 6)* `src/main/tools/` | Registry + JSON schema + allowlist |
-| update-and-packaging | *(planned, chặng 8)* | electron-builder NSIS |
+| voice-input / voice-output | `src/main/voice/` | Interface `SttEngine`, `TtsEngine` |
+| memory-manager, database | `main/database/`, `main/personal/` | SQLite + migration |
+| computer-use, app-launcher | `src/main/tools/` | Registry + JSON schema + allowlist |
+| update-and-packaging | `package.json`, `.github/workflows/windows.yml` | electron-builder NSIS |
 
 Quy tắc phụ thuộc:
 

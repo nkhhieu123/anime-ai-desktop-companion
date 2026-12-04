@@ -2,7 +2,7 @@
 
 ## Mục tiêu
 
-Ứng dụng nhận văn bản từ người dùng và từ một mô hình ngôn ngữ, và (từ chặng 6) sẽ điều khiển máy tính. Vì vậy ranh giới được thiết kế từ chặng 1 với giả định:
+Ứng dụng nhận văn bản từ người dùng và từ một mô hình ngôn ngữ, và có thể thực hiện thao tác đã xác nhận trên máy. Vì vậy ranh giới được thiết kế từ chặng 1 với giả định:
 
 1. **Renderer không đáng tin.** Nội dung hiển thị (kể cả output của LLM) có thể chứa mã độc/prompt injection. Renderer không được có quyền Node.js, shell hay file system.
 2. **Output của LLM không phải lệnh.** Không bao giờ thực thi chuỗi do LLM sinh ra; chỉ chọn công cụ có sẵn trong registry với tham số đã validate (chặng 6).
@@ -36,14 +36,14 @@
 - **Prompt injection:** tách vai trò không ngăn được model làm theo nội dung trong tin nhắn; nó chỉ bảo đảm nội dung đó không thành lệnh của app. Chat thông thường chỉ xuất văn bản. Ở mục thao tác máy tính, đề xuất phải nằm trong registry và qua hộp thoại main. Chặng 6 phải giữ nguyên tắc này: quyền do main quyết định, không phải do model.
 - **Hội thoại lưu không mã hoá:** khi người dùng bật lưu, ai đọc được thư mục dữ liệu của người dùng đều đọc được file. Giao diện có nói rõ điều này.
 - **Tiến trình khác trên máy:** bất kỳ chương trình nào đang nghe ở cổng đã cấu hình đều nhận được prompt. App không xác thực được máy chủ loopback là Ollama thật.
-- **Smoke test và máy chủ giả lập nằm trong bản build**, chỉ chạy với cờ `--smoke-test`; chặng 8 sẽ loại khỏi bản đóng gói.
+- Smoke test và máy chủ giả lập được loại khỏi bản production khi build.
 
 - CSP ở chế độ dev cho phép `'unsafe-inline'` và websocket tới localhost (do Vite HMR yêu cầu). Không dùng dev build để chạy hằng ngày.
 - Chưa có ký số mã (code signing) cho bản phát hành — chặng 8.
-- Electron fuses (tắt `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, bật ASAR integrity) — sẽ cấu hình khi đóng gói ở chặng 8.
+- Electron fuses (tắt `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, bật ASAR integrity) được cấu hình trong electron-builder.
 - Log ghi các trường chẩn đoán cho phép ra console và file xoay vòng.
 
-## Kế hoạch cho các chặng sau
+## Quyền micro và thao tác máy tính
 
 - **Chặng 5 (mic):** permission handler chỉ cho `media` (audio) từ cửa sổ chat, khi người dùng chủ động bấm.
 - **Chặng 6 (computer use):** tool registry với JSON schema; phân loại low/medium/high/blocked; xác nhận do main hiển thị (renderer không tự xác nhận thay người dùng); allowlist ứng dụng theo `app_id`; `open_url` chỉ `http/https`; tìm file chỉ trong thư mục được cho phép; audit log; mọi tool có timeout.

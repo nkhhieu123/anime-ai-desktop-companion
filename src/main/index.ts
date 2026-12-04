@@ -29,7 +29,8 @@ import { configureLogging, log, setLogLevel } from './log';
 
 const TOGGLE_SHORTCUT = 'CommandOrControl+Alt+A';
 
-const isSmokeTest = process.argv.includes('--smoke-test');
+declare const __SMOKE_BUILD__: boolean;
+const isSmokeTest = __SMOKE_BUILD__ && process.argv.includes('--smoke-test');
 const devServerUrl = !app.isPackaged ? process.env['ELECTRON_RENDERER_URL'] : undefined;
 const rendererDir = join(__dirname, '../renderer');
 const preloadPath = join(__dirname, '../preload/index.cjs');

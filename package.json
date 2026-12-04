@@ -18,8 +18,8 @@
     "test:watch": "vitest",
     "test:live": "vitest run tests/ollama.live.test.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
-    "dist:win": "npm run build && electron-builder --win --x64",
-    "test:smoke": "npm run build && electron . --smoke-test"
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "test:smoke": "electron-vite build --mode smoke && electron . --smoke-test"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -45,5 +45,40 @@
   "allowScripts": {
     "electron@38.8.6": true,
     "electron-winstaller@5.4.0": true
+  },
+  "build": {
+    "appId": "com.animecompanion.desktop",
+    "productName": "Anime AI Desktop Companion",
+    "directories": {
+      "output": "release"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "out/main/**",
+      "out/preload/**",
+      "out/renderer/**",
+      "package.json"
+    ],
+    "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Anime-AI-Desktop-Companion-${version}-${arch}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

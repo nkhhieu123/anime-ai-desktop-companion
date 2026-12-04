@@ -23,8 +23,9 @@ function cspPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   main: {
+    define: { __SMOKE_BUILD__: JSON.stringify(mode === 'smoke') },
     resolve: { alias: { '@shared': resolve('src/shared') } },
     build: {
       rollupOptions: { input: { index: resolve('src/main/index.ts') } },
@@ -54,4 +55,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

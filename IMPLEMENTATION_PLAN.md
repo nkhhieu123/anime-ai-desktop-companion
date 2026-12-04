@@ -110,8 +110,10 @@ Electron đạt 54/54, gồm chép âm thanh mô phỏng vào bản nháp. Đã 
 
 ## Chặng 8 — Packaging, CI, tài liệu và QA phát hành
 
-- [ ] electron-builder NSIS installer cho Windows x64; kiểm tra cài/gỡ trên Windows thật.
-- [ ] CI GitHub Actions (windows-latest): lint, typecheck, test, build.
-- [ ] Smoke test chạy trên CI; loại `smoke-test.ts` và `testing/mock-ollama.ts` khỏi bản đóng gói.
-- [ ] Tài liệu: cài model, thêm ngôn ngữ/voice, startup, troubleshooting, yêu cầu phần cứng.
-- [ ] Checklist kiểm thử thủ công + báo cáo tính năng (implemented / tested / partial / planned).
+- [x] electron-builder NSIS installer cho Windows x64; kiểm tra cài/gỡ trên Windows thật.
+- [x] CI GitHub Actions (windows-latest): lint, typecheck, test, build.
+- [x] Smoke test chạy trên CI; loại `smoke-test.ts` và `testing/mock-ollama.ts` khỏi bản đóng gói.
+- [x] Tài liệu: cài model, thêm ngôn ngữ/voice, startup, troubleshooting, yêu cầu phần cứng.
+- [x] Checklist kiểm thử thủ công + báo cáo tính năng (implemented / tested / partial / planned).
+
+Ngày 04/12/2026, trên Windows x64: đã build bộ cài NSIS, cài vào thư mục tạm, chạy ứng dụng đã cài với profile mới, xác nhận SQLite và log khởi động, sau đó gỡ thành công. ASAR chỉ chứa các thư mục build cần thiết và phụ thuộc. Bộ cài chưa ký số.

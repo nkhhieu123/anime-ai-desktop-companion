@@ -2,7 +2,7 @@
 
 Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu tiên chạy cục bộ (local-first): không bắt buộc dịch vụ cloud hay API key trả phí.
 
-> **Đã hoàn thành chặng 7/8.** Ngày 28/11/2026, cả 5 bài kiểm thử live đạt trên Windows với Ollama 0.40.19 và model `qwen2.5:0.5b`. Xem [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
+> **Đã triển khai đến chặng 8/8, có bộ cài Windows x64.** Ngày 28/11/2026, cả 5 bài kiểm thử live đạt trên Windows với Ollama 0.40.19 và model `qwen2.5:0.5b`. Xem [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
 
 ## Tính năng hiện có
 
@@ -24,7 +24,7 @@ Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu
 | Nhập giọng nói | Chép bản thu vào ô soạn bằng whisper.cpp. [Hướng dẫn](docs/DICTATION.md) |
 | Mở ứng dụng/website, computer use | Đã tích hợp qua mục Thao tác máy tính |
 | Bộ nhớ dài hạn, khởi động cùng Windows, đổi nhân vật | Đã tích hợp. [Hướng dẫn cá nhân hoá](docs/PERSONALIZATION.md) |
-| Bộ cài đặt Windows (installer) | planned — chặng 8, **chưa build/kiểm tra** |
+| Bộ cài đặt Windows (installer) | NSIS x64, đã kiểm tra cài, khởi động và gỡ trên Windows |
 
 ## Yêu cầu
 
@@ -34,7 +34,13 @@ Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu
 - Để chat: [Ollama](https://ollama.com) và ít nhất một model. Không cần tài khoản cloud hay API key.
 - Yêu cầu RAM, GPU và dung lượng phụ thuộc model bạn chọn; xem trang của model trên ollama.com. Dự án chưa đo kiểm phần cứng tối thiểu.
 
-## Cài đặt và chạy
+## Cài trên Windows
+
+Tải artifact **windows-x64-installer** từ một lần chạy thành công trong [GitHub Actions](https://github.com/nkhhieu123/anime-ai-desktop-companion/actions/workflows/windows.yml), giải nén rồi mở file `*-Setup.exe`. Có thể gỡ ứng dụng trong **Settings → Apps**. Gỡ cài đặt giữ dữ liệu người dùng. Để tự build, chạy `npm ci` và `npm run dist:win`. Ollama, model AI và whisper.cpp cài riêng.
+
+Để thêm giọng đọc, vào **Settings → Time & language → Speech** trong Windows và thêm giọng hỗ trợ SAPI. Sau đó mở lại mục Giọng đọc trong app. Cách bật khởi động cùng Windows có trong [hướng dẫn cá nhân hoá](docs/PERSONALIZATION.md).
+
+## Chạy từ mã nguồn
 
 ```bash
 git clone https://github.com/nkhhieu123/anime-ai-desktop-companion.git
@@ -86,7 +92,7 @@ Mặc định hội thoại chỉ nằm trong bộ nhớ và mất khi thoát ap
 | `npm run test:live` | Test với **Ollama thật**, xem [Kiểm thử](#kiểm-thử) |
 | `npm run test:smoke` | Build rồi khởi động Electron thật, kiểm tra cửa sổ + ranh giới bảo mật, tự thoát với mã 0/1. Hãy đóng app đang chạy trước |
 | `npm run check` | lint + typecheck + test + build |
-| `npm run dist:win` | Build installer NSIS (**chưa được cấu hình/kiểm tra — chặng 8**) |
+| `npm run dist:win` | Build bộ cài NSIS x64 vào `release/` |
 
 ## Kiểm thử
 
@@ -159,7 +165,7 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/SECURITY.md](d
 - Chỉ có một hội thoại; chưa có danh sách nhiều hội thoại. Chưa hiển thị Markdown (câu trả lời hiện nguyên văn).
 - Chưa tải được model từ trong app; dùng `ollama pull`.
 - Vùng trong suốt của cửa sổ avatar (240×320) vẫn nhận chuột; chưa có click-through theo từng pixel.
-- Installer Windows chưa được build hay kiểm tra.
+- Bộ cài hiện chưa ký số. Windows có thể hiển thị cảnh báo SmartScreen.
 
 ## Giấy phép
 
