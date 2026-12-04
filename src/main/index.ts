@@ -1,3 +1,4 @@
+import { registerTools } from './tools/handlers';
 import { registerDictation } from './voice/stt-ipc';
 import { createSmokeStt } from './testing/smoke-stt';
 import { IPC } from '@shared/ipc';
@@ -76,11 +77,12 @@ function start(): void {
   if (isSmokeTest) app.commandLine.appendSwitch('use-fake-device-for-media-stream');
   hardenApp(isTrustedUrl, wc => !!wc && wc === windows.chatWindow?.webContents && !!dictation?.canRequestMicrophone());
 
+  let cancelTools: (() => void) | undefined;
   const windows = new WindowManager({
     preloadPath,
     allowDevTools: !app.isPackaged,
     loadPage,
-    onChatClosed: () => { ai?.cancelAll(); speech.stop(); dictation?.cancel(); },
+    onChatClosed: () => { cancelTools?.(); ai?.cancelAll(); speech.stop(); dictation?.cancel(); },
     loadAvatarBounds: () => parseAvatarBounds(database.readPreference('avatarBounds')),
     saveAvatarBounds: (bounds) => database.writePreference('avatarBounds', bounds),
     getAvatarScale: () => settings.avatarScale,
@@ -136,6 +138,8 @@ function start(): void {
         },
       });
       await ai.init();
+      const service = ai;
+      cancelTools = registerTools(router, database, () => windows.chatWindow, () => service.getSettings(), getLocale);
       dictation = registerDictation(router, windows, database, isSmokeTest ? createSmokeStt(dataDir, database) : undefined);
       router.handle(IPC.ttsGet, (_, args) => !args.length ? speech.getSettings() : null, null);
       router.handle(IPC.ttsUpdate, (_, args) => args.length === 1 ? speech.updateSettings(args[0]) : null, null);

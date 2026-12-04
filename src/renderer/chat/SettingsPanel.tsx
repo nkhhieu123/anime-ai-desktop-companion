@@ -1,3 +1,4 @@
+import { ToolsPanel } from './ToolsPanel';
 import { DictationFields } from './DictationFields';
 import { SpeechFields } from './SpeechFields';
 import { useState } from 'react';
@@ -183,6 +184,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
       </div>
 
       <DictationFields t={t} />
+      <ToolsPanel t={t} />
       <SpeechFields t={t} />
       {desktop && <DesktopFields settings={desktop} locale={locale} t={t} />}
 

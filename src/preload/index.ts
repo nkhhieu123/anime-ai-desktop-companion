@@ -13,6 +13,12 @@ import type { DesktopSettings } from '@shared/desktop';
 const point = (p: ScreenPoint): ScreenPoint => ({ x: Number(p?.x), y: Number(p?.y) });
 
 const api: CompanionApi = {
+  tools: {
+    preferences: () => ipcRenderer.invoke(IPC.toolPreferences),
+    configure: value => ipcRenderer.invoke(IPC.toolConfigure, value),
+    request: text => ipcRenderer.invoke(IPC.toolRequest, text),
+    audit: () => ipcRenderer.invoke(IPC.toolAudit),
+  },
   stt: dictationApi,
   tts: {
     getSettings: () => ipcRenderer.invoke(IPC.ttsGet),

@@ -350,3 +350,5 @@ body.chat-body {
   gap: 8px;
   margin-top: auto;
 }
+
+.tool-preview { max-width: 100%; height: auto; }

@@ -44,7 +44,7 @@ async function probe(win: BrowserWindow, label: string, checks: Check[]): Promis
     { name: `${label}: no process`, ok: result.hasProcess === false },
     { name: `${label}: no module`, ok: result.hasModule === false },
     { name: `${label}: no raw ipcRenderer`, ok: result.hasIpcRenderer === false },
-    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop,stt,tts', detail: String(result.companionKeys) },
+    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop,stt,tools,tts', detail: String(result.companionKeys) },
     { name: `${label}: api frozen`, ok: result.apiFrozen === true },
     { name: `${label}: CSP meta present`, ok: typeof result.csp === 'string' && String(result.csp).includes("default-src 'none'") },
     { name: `${label}: React rendered`, ok: result.rootRendered === true },
@@ -306,6 +306,10 @@ export async function runSmokeTest(windows: WindowManager, shell: SmokeShell): P
     );
     checks.push({ name: 'ipc: avatar cannot use chat:send', ok: fromAvatar?.ok === false });
 
+    const blocked = await chat.webContents.executeJavaScript("window.companion.tools.request('Open Notepad')");
+    const audit = await chat.webContents.executeJavaScript("window.companion.tools.audit()");
+    checks.push({ name: 'tools: disabled request audited without its text', ok: blocked.outcome === 'blocked' &&
+      audit.at(-1)?.outcome === 'blocked' && !JSON.stringify(audit).includes('Notepad') });
     await checkAiFlow(chat, avatar, shell.dataDir, checks);
     checks.push({ name: 'dictation: generated audio reaches editable draft', ok: await checkDictationFlow(chat) });
 

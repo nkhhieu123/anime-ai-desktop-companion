@@ -1,3 +1,4 @@
+import { TOOL_CHANNELS, type ToolsApi } from './tools';
 import { STT_IPC, type SttApi } from './stt';
 import type { TtsApi } from './tts';
 import type { DesktopSettings, DesktopSettingsUpdate } from './desktop';
@@ -14,6 +15,7 @@ import {
  * Every channel is listed here; main rejects anything else.
  */
 export const IPC = {
+  ...TOOL_CHANNELS,
   ...STT_IPC,
   ttsGet: 'tts:get',
   ttsUpdate: 'tts:update',
@@ -75,6 +77,10 @@ export const CHANNEL_ROLES: Record<IpcChannel, readonly WindowRole[]> = {
   [IPC.sttBegin]: ['chat'],
   [IPC.sttTranscribe]: ['chat'],
   [IPC.sttCancel]: ['chat'],
+  [IPC.toolAudit]: ['chat'],
+  [IPC.toolRequest]: ['chat'],
+  [IPC.toolPreferences]: ['chat'],
+  [IPC.toolConfigure]: ['chat'],
   [IPC.appGetInfo]: ['avatar', 'chat'],
   [IPC.desktopGet]: ['avatar', 'chat'],
   [IPC.desktopUpdate]: ['chat'],
@@ -109,6 +115,7 @@ export interface AppInfo {
 
 /** The API exposed on `window.companion` by the preload script. */
 export interface CompanionApi {
+  tools: ToolsApi;
   stt: SttApi;
   tts: TtsApi;
   desktop: {

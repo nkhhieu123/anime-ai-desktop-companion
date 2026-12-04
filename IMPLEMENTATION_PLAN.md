@@ -89,13 +89,15 @@ Electron đạt 54/54, gồm chép âm thanh mô phỏng vào bản nháp. Đã 
 
 ## Chặng 6 — Computer use, permissions, app launcher
 
-- [ ] Tool registry: JSON schema, validate, timeout, kết quả có cấu trúc, audit log.
-- [ ] Phân loại rủi ro low/medium/high/blocked; hộp thoại xác nhận do main process điều khiển.
-- [ ] `open_app(app_id)` qua allowlist; `open_url(url)` chỉ http/https.
-- [ ] `search_files` trong thư mục được cho phép; `get_system_info`.
-- [ ] `capture_screen`, `click_screen`, `type_text`, `press_key` — mặc định tắt, cần quyền + xác nhận.
-- [ ] LLM tool-calling: chỉ chọn tool từ registry; không bao giờ thực thi chuỗi lệnh từ LLM.
-- [ ] Test: validate schema, path traversal, URL scheme, quyền bị từ chối, audit.
+- [x] Tool registry: JSON schema, validate, timeout, kết quả có cấu trúc, audit log.
+- [x] Phân loại rủi ro low/medium/high/blocked; hộp thoại xác nhận do main process điều khiển.
+- [x] `open_app(app_id)` qua allowlist; `open_url(url)` chỉ http/https.
+- [x] `search_files` trong thư mục được cho phép; `get_system_info`.
+- [x] `capture_screen`, `click_screen`, `type_text`, `press_key` — mặc định tắt, cần quyền + xác nhận.
+- [x] LLM tool-calling: chỉ chọn tool từ registry; không bao giờ thực thi chuỗi lệnh từ LLM.
+- [x] Test: validate schema, path traversal, URL scheme, quyền bị từ chối, audit.
+
+Đạt 55/55 kiểm tra Electron. Có test cho đề xuất có cấu trúc, hộp thoại cho phép/từ chối, audit, giới hạn thư mục và URL. Nhấp, nhập chữ và phím điều hướng được giới hạn trong vùng soạn thảo Notepad; thao tác trên phiên Notepad thật còn cần kiểm tra thủ công.
 
 ## Chặng 7 — Memory, startup, tuỳ biến nhân vật
 

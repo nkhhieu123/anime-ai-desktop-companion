@@ -33,7 +33,7 @@
 
 ## Ngoài phạm vi / rủi ro đã biết
 
-- **Prompt injection:** tách vai trò không ngăn được model làm theo nội dung trong tin nhắn; nó chỉ bảo đảm nội dung đó không thành lệnh của app. Hiện model không có công cụ nào nên hậu quả chỉ giới hạn ở câu trả lời. Chặng 6 phải giữ nguyên tắc này: quyền do main quyết định, không phải do model.
+- **Prompt injection:** tách vai trò không ngăn được model làm theo nội dung trong tin nhắn; nó chỉ bảo đảm nội dung đó không thành lệnh của app. Chat thông thường chỉ xuất văn bản. Ở mục thao tác máy tính, đề xuất phải nằm trong registry và qua hộp thoại main. Chặng 6 phải giữ nguyên tắc này: quyền do main quyết định, không phải do model.
 - **Hội thoại lưu không mã hoá:** khi người dùng bật lưu, ai đọc được thư mục dữ liệu của người dùng đều đọc được file. Giao diện có nói rõ điều này.
 - **Tiến trình khác trên máy:** bất kỳ chương trình nào đang nghe ở cổng đã cấu hình đều nhận được prompt. App không xác thực được máy chủ loopback là Ollama thật.
 - **Smoke test và máy chủ giả lập nằm trong bản build**, chỉ chạy với cờ `--smoke-test`; chặng 8 sẽ loại khỏi bản đóng gói.
