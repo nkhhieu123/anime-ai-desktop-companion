@@ -1,3 +1,4 @@
+import { PERSONAL_IPC, PERSONAL_ROLES, type PersonalApi } from './personal';
 import { TOOL_CHANNELS, type ToolsApi } from './tools';
 import { STT_IPC, type SttApi } from './stt';
 import type { TtsApi } from './tts';
@@ -15,6 +16,7 @@ import {
  * Every channel is listed here; main rejects anything else.
  */
 export const IPC = {
+  ...PERSONAL_IPC,
   ...TOOL_CHANNELS,
   ...STT_IPC,
   ttsGet: 'tts:get',
@@ -52,6 +54,7 @@ export const DESKTOP_CHANGED_CHANNEL = 'desktop:changed';
 export type WindowRole = 'avatar' | 'chat';
 
 export const CHANNEL_ROLES: Record<IpcChannel, readonly WindowRole[]> = {
+  ...PERSONAL_ROLES,
   [IPC.avatarDragStart]: ['avatar'],
   [IPC.avatarDragMove]: ['avatar'],
   [IPC.avatarDragEnd]: ['avatar'],
@@ -115,6 +118,7 @@ export interface AppInfo {
 
 /** The API exposed on `window.companion` by the preload script. */
 export interface CompanionApi {
+  personal: PersonalApi;
   tools: ToolsApi;
   stt: SttApi;
   tts: TtsApi;

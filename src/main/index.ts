@@ -1,3 +1,5 @@
+import { registerPersonal } from './personal/handlers';
+import { Memory } from './personal/memory';
 import { registerTools } from './tools/handlers';
 import { registerDictation } from './voice/stt-ipc';
 import { createSmokeStt } from './testing/smoke-stt';
@@ -69,6 +71,7 @@ function start(): void {
     ? mkdtempSync(join(tmpdir(), 'companion-smoke-'))
     : app.getPath('userData');
   const database = openDatabase(dataDir);
+  const memory = new Memory(database);
   let settings = readDesktopSettings(database.readPreference('desktop'));
   if (!settings.hardwareAcceleration) app.disableHardwareAcceleration();
   configureLogging(join(dataDir, 'logs'), settings.logLevel);
@@ -127,6 +130,7 @@ function start(): void {
     .whenReady()
     .then(async () => {
       ai = new AiService({
+        getMemoryContext: () => memory.context(),
         settingsStore: database.settingsStore,
         conversationStore: database.conversationStore,
         createProvider: (endpoint) => new OllamaProvider(endpoint),
@@ -138,6 +142,7 @@ function start(): void {
         },
       });
       await ai.init();
+      registerPersonal(router, windows, database, memory);
       const service = ai;
       cancelTools = registerTools(router, database, () => windows.chatWindow, () => service.getSettings(), getLocale);
       dictation = registerDictation(router, windows, database, isSmokeTest ? createSmokeStt(dataDir, database) : undefined);

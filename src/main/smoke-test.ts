@@ -44,7 +44,7 @@ async function probe(win: BrowserWindow, label: string, checks: Check[]): Promis
     { name: `${label}: no process`, ok: result.hasProcess === false },
     { name: `${label}: no module`, ok: result.hasModule === false },
     { name: `${label}: no raw ipcRenderer`, ok: result.hasIpcRenderer === false },
-    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop,stt,tools,tts', detail: String(result.companionKeys) },
+    { name: `${label}: companion api`, ok: result.companionKeys === 'ai,app,avatar,chat,desktop,personal,stt,tools,tts', detail: String(result.companionKeys) },
     { name: `${label}: api frozen`, ok: result.apiFrozen === true },
     { name: `${label}: CSP meta present`, ok: typeof result.csp === 'string' && String(result.csp).includes("default-src 'none'") },
     { name: `${label}: React rendered`, ok: result.rootRendered === true },
@@ -109,6 +109,21 @@ async function checkAiFlow(
       `window.companion.ai.updateSettings({ model: 'x' })`,
     );
     checks.push({ name: 'ai: avatar cannot change settings', ok: fromAvatar.ok === false });
+
+    const personal = await evaluate<boolean>(`(async () => {
+      const api = window.companion.personal;
+      const initial = await api.memory();
+      const disabled = await api.changeMemory({ action: 'add', text: 'never written' });
+      await api.changeMemory({ action: 'enable', value: true });
+      const saved = await api.changeMemory({ action: 'add', text: 'Ghi chú smoke' });
+      const cleared = await api.changeMemory({ action: 'clear' });
+      await api.changeMemory({ action: 'enable', value: false });
+      return !initial.enabled && disabled === null && saved.notes[0]?.text === 'Ghi chú smoke'
+        && !cleared.notes.length && await api.avatar() === null;
+    })()`);
+    checks.push({ name: 'personal: opt-in, add and clear notes through preload', ok: personal });
+    const unauthorized = await avatar.webContents.executeJavaScript(`window.companion.personal.memory()`);
+    checks.push({ name: 'personal: avatar cannot read notes', ok: unauthorized === null });
 
     // Model selection screen.
     await evaluate(`window.companion.ai.updateSettings({ endpoint: ${JSON.stringify(mock.endpoint)} })`);

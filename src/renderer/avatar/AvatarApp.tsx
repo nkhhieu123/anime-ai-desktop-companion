@@ -1,7 +1,7 @@
 import { useSpeaking } from '../speech';
 import { useRef, useState, type PointerEvent } from 'react';
 import { useDesktopPreferences } from '../i18n';
-import { Character } from './Character';
+import { PackCharacter } from './PackCharacter';
 
 /**
  * Avatar window. The character is dragged with pointer events: the renderer
@@ -78,7 +78,7 @@ export function AvatarApp() {
         onPointerCancel={endDrag}
         onDoubleClick={() => window.companion.avatar.openChat()}
       >
-        <Character label={t('chat.companion')} />
+        <PackCharacter speaking={speaking} label={t('chat.companion')} />
       </div>
     </div>
   );

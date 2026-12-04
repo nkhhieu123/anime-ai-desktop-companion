@@ -2,7 +2,7 @@
 
 Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu tiên chạy cục bộ (local-first): không bắt buộc dịch vụ cloud hay API key trả phí.
 
-> **Đã hoàn thành chặng 6/8.** Ngày 28/11/2026, cả 5 bài kiểm thử live đạt trên Windows với Ollama 0.40.19 và model `qwen2.5:0.5b`. Xem [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
+> **Đã hoàn thành chặng 7/8.** Ngày 28/11/2026, cả 5 bài kiểm thử live đạt trên Windows với Ollama 0.40.19 và model `qwen2.5:0.5b`. Xem [kế hoạch triển khai](IMPLEMENTATION_PLAN.md).
 
 ## Tính năng hiện có
 
@@ -23,7 +23,7 @@ Trợ lý AI dạng nhân vật anime 2D sống trên desktop Windows 10/11. Ưu
 | Đọc câu trả lời bằng giọng Windows SAPI | Đã kiểm thử. Nút Đọc thành tiếng ở cửa sổ chat, chỉnh giọng, tốc độ, âm lượng và tự đọc trong Cài đặt |
 | Nhập giọng nói | Chép bản thu vào ô soạn bằng whisper.cpp. [Hướng dẫn](docs/DICTATION.md) |
 | Mở ứng dụng/website, computer use | Đã tích hợp qua mục Thao tác máy tính |
-| Bộ nhớ dài hạn, khởi động cùng Windows, đổi nhân vật | planned — chặng 7 |
+| Bộ nhớ dài hạn, khởi động cùng Windows, đổi nhân vật | Đã tích hợp. [Hướng dẫn cá nhân hoá](docs/PERSONALIZATION.md) |
 | Bộ cài đặt Windows (installer) | planned — chặng 8, **chưa build/kiểm tra** |
 
 ## Yêu cầu
@@ -155,7 +155,6 @@ Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/SECURITY.md](d
 ## Giới hạn hiện tại
 
 - Chất lượng câu trả lời tiếng Việt phụ thuộc model. Bộ test live kiểm tra đường truyền, nội dung có trả về và thao tác dừng.
-- Chưa có bộ nhớ dài hạn — xem bảng ở trên.
 - Trong Cài đặt → Thao tác máy tính, bật đề xuất, nhập yêu cầu và kiểm tra hộp thoại trước khi cho phép. Cần model hỗ trợ tool calling. Có thể mở Notepad/Máy tính, mở URL, tìm tên tệp trong thư mục đã chọn và xem thông tin hệ thống. Xem trước màn hình và nhập vào Notepad cần bật quyền riêng.
 - Chỉ có một hội thoại; chưa có danh sách nhiều hội thoại. Chưa hiển thị Markdown (câu trả lời hiện nguyên văn).
 - Chưa tải được model từ trong app; dùng `ollama pull`.

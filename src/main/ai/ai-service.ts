@@ -15,6 +15,7 @@ import type { ConversationStore, SettingsStore } from './stores';
 import { log } from '../log';
 
 export interface AiServiceDeps {
+  getMemoryContext?(): readonly string[];
   settingsStore: SettingsStore;
   conversationStore: ConversationStore;
   createProvider(endpoint: string): LLMProvider;
@@ -136,6 +137,7 @@ export class AiService {
     const startedAt = new Date().toISOString();
     const { uiLocale } = this.deps;
     const messages = buildPrompt({
+      memory: this.deps.getMemoryContext?.(),
       systemPrompt: buildSystemPrompt(responseLanguage, typeof uiLocale === 'function' ? uiLocale() : uiLocale, userText),
       history: this.history,
       userText,

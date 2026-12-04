@@ -101,10 +101,12 @@ Electron đạt 54/54, gồm chép âm thanh mô phỏng vào bản nháp. Đã 
 
 ## Chặng 7 — Memory, startup, tuỳ biến nhân vật
 
-- [ ] Memory dài hạn trong SQLite: người dùng xem/sửa/xoá/tắt; chỉ lưu khi được phép.
-- [ ] Bật/tắt khởi động cùng Windows (`app.setLoginItemSettings`), mặc định tắt.
-- [ ] Đổi nhân vật (gói avatar: ảnh/sprite + manifest), đổi giọng, đổi model.
-- [ ] Test: CRUD memory, export/xoá toàn bộ, startup toggle (mock).
+- [x] Memory dài hạn trong SQLite: người dùng xem/sửa/xoá/tắt; chỉ lưu khi được phép.
+- [x] Bật/tắt khởi động cùng Windows (`app.setLoginItemSettings`), mặc định tắt.
+- [x] Đổi nhân vật (gói avatar: ảnh/sprite + manifest), đổi giọng, đổi model.
+- [x] Test: CRUD memory, export/xoá toàn bộ, startup toggle (mock).
+
+Đã kiểm thử CRUD, xuất/xoá ghi chú, giới hạn quyền, gói ảnh và cấu hình startup bằng mock. Smoke test đạt 57/57 trên Windows. Việc tự mở sau lần đăng nhập Windows tiếp theo cần kiểm tra thủ công.
 
 ## Chặng 8 — Packaging, CI, tài liệu và QA phát hành
 

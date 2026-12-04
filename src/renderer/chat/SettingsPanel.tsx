@@ -1,3 +1,4 @@
+import { PersonalSettings } from './PersonalSettings';
 import { ToolsPanel } from './ToolsPanel';
 import { DictationFields } from './DictationFields';
 import { SpeechFields } from './SpeechFields';
@@ -187,6 +188,8 @@ export function SettingsPanel(props: SettingsPanelProps) {
       <ToolsPanel t={t} />
       <SpeechFields t={t} />
       {desktop && <DesktopFields settings={desktop} locale={locale} t={t} />}
+
+      <PersonalSettings t={t} />
 
       <div className="settings-actions">
         <button

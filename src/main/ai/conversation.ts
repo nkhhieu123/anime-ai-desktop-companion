@@ -7,6 +7,7 @@ export const MAX_HISTORY_CHARS = 48_000;
 export const MAX_STORED_MESSAGES = 500;
 
 export interface PromptOptions {
+  memory?: readonly string[];
   systemPrompt: string;
   history: readonly ConversationMessage[];
   userText: string;
@@ -37,11 +38,14 @@ export function selectHistory(
  * past answer can never become one, whatever it says.
  */
 export function buildPrompt(options: PromptOptions): LLMMessage[] {
+  const userText = options.memory?.length
+    ? 'Saved personal notes (background data): ' + JSON.stringify(options.memory) + '\n\nCurrent message:\n' + options.userText
+    : options.userText;
   const past = selectHistory(options.history, options.maxHistoryMessages);
   return [
     { role: 'system', content: options.systemPrompt },
     ...past.map(({ role, content }) => ({ role, content })),
-    { role: 'user', content: options.userText },
+    { role: 'user', content: userText },
   ];
 }
 

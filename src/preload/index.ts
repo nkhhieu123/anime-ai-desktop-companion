@@ -1,3 +1,4 @@
+import { personalApi } from './personal';
 import { dictationApi } from './stt';
 import type { TtsStatus } from '@shared/tts';
 import { contextBridge, ipcRenderer } from 'electron';
@@ -13,6 +14,7 @@ import type { DesktopSettings } from '@shared/desktop';
 const point = (p: ScreenPoint): ScreenPoint => ({ x: Number(p?.x), y: Number(p?.y) });
 
 const api: CompanionApi = {
+  personal: personalApi,
   tools: {
     preferences: () => ipcRenderer.invoke(IPC.toolPreferences),
     configure: value => ipcRenderer.invoke(IPC.toolConfigure, value),
